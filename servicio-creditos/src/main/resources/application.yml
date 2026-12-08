@@ -1,0 +1,22 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: servicio-creditos
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/creditos_db
+    username: ${DB_USER:coop}
+    password: ${DB_PASSWORD:coop}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+servicios:
+  socios-url: ${SOCIOS_URL:http://localhost:8081}

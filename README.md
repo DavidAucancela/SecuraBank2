@@ -1,0 +1,86 @@
+# SecuraBank2 — Mini Core Cooperativo
+
+## Arquitectura
+
+```
+                ┌──────────────────────┐
+                │  frontend (Angular)  │  :4200
+                └─────────┬────────────┘
+                          │ HTTP/REST
+          ┌───────────────┴───────────────┐
+          ▼                               ▼
+┌─────────────────────┐   REST   ┌─────────────────────┐
+│  servicio-socios    │◄─────────│  servicio-creditos  │
+│  Spring Boot :8081  │          │  Spring Boot :8082  │
+└─────────┬───────────┘          └─────────┬───────────┘
+          ▼                                ▼
+   MySQL: socios_db                 MySQL: creditos_db
+```
+
+- Cada microservicio tiene **su propia base de datos** (no comparten tablas).
+- Créditos consulta a Socios por REST (validar socio activo, saldo de ahorro, desembolso).
+- Todo se levanta con `docker compose up`.
+
+## Estructura
+
+```
+SecuraBank2/
+├── servicio-socios/      # Java 21 + Spring Boot 4 + MySQL
+├── servicio-creditos/    # Java 21 + Spring Boot 4 + MySQL
+├── gateway/              # Spring Cloud Gateway :8080
+├── frontend/             # Angular 22
+├── docker/mysql/         # scripts init (crea socios_db y creditos_db)
+└── docker-compose.yml
+```
+
+## Dominio inicial
+
+### Servicio de socios y cuentas de ahorro
+| Entidad | Campos clave |
+|---|---|
+| Socio | id, cedula (única), nombres, apellidos, email, telefono, fechaIngreso, estado (ACTIVO/INACTIVO) |
+| CuentaAhorro | id, numeroCuenta (único), socioId, saldo, estado, fechaApertura |
+| Movimiento | id, cuentaId, tipo (DEPOSITO/RETIRO/DESEMBOLSO), monto, saldoResultante, fecha |
+
+Endpoints: `/api/socios` (CRUD), `/api/cuentas` (abrir, consultar), `/api/cuentas/{id}/depositos`, `/api/cuentas/{id}/retiros`, `/api/cuentas/{id}/movimientos`.
+
+### Servicio de créditos
+| Entidad | Campos clave |
+|---|---|
+| Credito | id, socioId, cuentaDesembolsoId, monto, tasaAnual, plazoMeses, estado (SOLICITADO/APROBADO/RECHAZADO/DESEMBOLSADO/CANCELADO), fechaSolicitud |
+| Cuota | id, creditoId, numero, fechaVencimiento, capital, interes, total, estado (PENDIENTE/PAGADA) |
+
+Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/rechazar`, `/desembolsar`, `/api/creditos/{id}/tabla-amortizacion`, `/api/creditos/{id}/pagos`.
+
+## Hoja de ruta
+
+1. **Fase 0 – Base ✅**: estructura, docker-compose con MySQL, proyectos Spring Boot vacíos con health check.
+2. **Fase 1 – Socios ✅**: CRUD de socios + validaciones (cédula ecuatoriana, unicidad).
+3. **Fase 2 – Cuentas**: apertura, depósitos, retiros, movimientos (transaccional, sin saldo negativo).
+4. **Fase 3 – Créditos**: solicitud, reglas de aprobación, tabla de amortización (método francés).
+5. **Fase 4 – Integración**: créditos ↔ socios (validar socio, desembolso a cuenta).
+6. **Fase 5 – Frontend**: Angular con módulos socios, cuentas, créditos.
+7. **Fase 6 – Calidad**: manejo global de errores, Swagger/OpenAPI, tests, Flyway.
+
+## Decisiones tomadas
+
+1. **Aprobación semiautomática**: el sistema evalúa las reglas y el asesor aprueba o rechaza.
+   Reglas (valores en `application.yml`, no en código): antigüedad mínima (3 meses), encaje del 10 % del monto en ahorros, cuota ≤ X % de los ingresos declarados.
+   Estados: `SOLICITADO → APROBADO | RECHAZADO`, `APROBADO → DESEMBOLSADO → CANCELADO`.
+2. **Productos de crédito** (consumo, microcrédito) en una tabla con su tasa. Amortización **francesa y alemana**, elegida al crear el crédito.
+3. **Desembolso** a la cuenta de ahorro del socio.
+4. **Pagos** debitados de la cuenta de ahorro. Operaciones **idempotentes** con `transaccionId`; si falla una de las dos partes, se aplica una compensación (reverso).
+5. **Autenticación** después del MVP: JWT con roles ASESOR y ADMIN, validado en el gateway.
+6. **Un contenedor MySQL con dos esquemas**, para simplificar. En producción cada servicio tendría su propia base de datos.
+7. **Java 21, Spring Boot 4 y Angular 22.**
+8. **Spring Cloud Gateway** (:8080): enruta y centraliza el CORS. El frontend solo habla con el gateway.
+
+Tests prioritarios: cálculo de amortización y reglas de aprobación.
+
+## Cómo levantar
+
+```bash
+docker compose up -d --build
+curl localhost:8080/actuator/health        # gateway
+cd frontend && npx ng serve                # http://localhost:4200
+```

@@ -1,0 +1,20 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: servicio-socios
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/socios_db
+    username: ${DB_USER:coop}
+    password: ${DB_PASSWORD:coop}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
