@@ -59,7 +59,7 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 3. **Fase 2 – Cuentas ✅**: apertura, depósitos, retiros, movimientos (transaccional, sin saldo negativo).
 4. **Fase 3 – Créditos ✅**: solicitud, reglas de aprobación, tabla de amortización (método francés).
 5. **Fase 4 – Integración ✅**: créditos ↔ socios (validar socio, desembolso a cuenta).
-6. **Fase 5 – Frontend**: Angular con módulos socios, cuentas, créditos.
+6. **Fase 5 – Frontend ✅**: Angular con módulos socios, cuentas, créditos (simulación, decisión del asesor, desembolso y pagos idempotentes).
 7. **Fase 6 – Calidad**: manejo global de errores, Swagger/OpenAPI, tests, Flyway.
 
 ## Decisiones tomadas

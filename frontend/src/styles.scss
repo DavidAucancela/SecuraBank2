@@ -1,1 +1,66 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --primario: #1f5f8b; --primario-oscuro: #174a6c;
+  --texto: #1d2733; --suave: #5b6b7b; --borde: #d8dee6; --fondo: #f5f7fa;
+  --ok: #1e7a46; --falla: #b42318; --aviso: #8a5a00;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto); background: var(--fondo);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.5rem; display: flex; align-items: center; gap: .75rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; }
+a { color: var(--primario); }
+
+button, .boton {
+  font: inherit; cursor: pointer; border: 1px solid var(--primario); border-radius: 6px;
+  padding: .45rem .9rem; background: var(--primario); color: #fff; text-decoration: none; display: inline-block;
+}
+button:hover:not(:disabled), .boton:hover { background: var(--primario-oscuro); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.secundario, .boton.secundario { background: #fff; color: var(--primario); }
+button.peligro { background: var(--falla); border-color: var(--falla); }
+input, select { font: inherit; padding: .4rem .55rem; border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
+
+.cabecera { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.cabecera h1, .cabecera h2 { margin-bottom: .75rem; }
+.acciones { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.filtros { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+.filtros form { display: flex; gap: .5rem; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--borde); border-radius: 8px; }
+th, td { padding: .5rem .75rem; text-align: left; border-bottom: 1px solid var(--borde); font-size: .92rem; }
+th { background: #eef2f6; font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.vacio { text-align: center; color: var(--suave); padding: 1.5rem; }
+.positivo { color: var(--ok); } .negativo { color: var(--falla); }
+tr.reversado td { color: var(--suave); text-decoration: line-through; }
+.scroll { max-height: 28rem; overflow: auto; }
+
+.formulario { display: grid; gap: .9rem; max-width: 32rem; background: #fff; padding: 1.25rem; border: 1px solid var(--borde); border-radius: 8px; }
+.formulario label { display: grid; gap: .3rem; font-weight: 500; }
+.formulario small { color: var(--falla); font-weight: 400; }
+.linea { display: flex; gap: .5rem; } .linea input { flex: 1; }
+.nota { margin: 0; color: var(--suave); font-size: .9rem; }
+.operacion { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+
+.ficha { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; background: #fff; padding: 1rem 1.25rem; border: 1px solid var(--borde); border-radius: 8px; }
+.ficha dt { color: var(--suave); } .ficha dd { margin: 0; }
+.resumen { display: flex; gap: 2rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.resumen dt { color: var(--suave); font-size: .85rem; } .resumen dd { margin: 0; font-weight: 600; }
+.saldo { font-size: 1.1rem; } .saldo strong { font-size: 1.5rem; margin-left: .5rem; }
+
+.reglas { list-style: none; padding: 0; display: grid; gap: .35rem; }
+.reglas li { padding: .5rem .75rem; border-radius: 6px; background: #fff; border-left: 4px solid; }
+.reglas .ok { border-color: var(--ok); } .reglas .falla { border-color: var(--falla); }
+.decision { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 0 1.25rem 1.25rem; margin-top: 1rem; }
+
+.alerta { padding: .75rem 1rem; border-radius: 6px; margin: .75rem 0; }
+.alerta p { margin: 0; } .alerta ul { margin: .5rem 0 0; }
+.alerta.error { background: #fdecea; color: var(--falla); }
+.alerta.aviso { background: #fff4dc; color: var(--aviso); }
+
+.estado { font-size: .75rem; font-weight: 600; padding: .15rem .5rem; border-radius: 999px; background: #e7ebf0; color: var(--suave); }
+.estado.activo, .estado.activa, .estado.aprobado, .estado.desembolsado, .estado.confirmado, .estado.pagada { background: #e3f4ea; color: var(--ok); }
+.estado.solicitado, .estado.pendiente { background: #fff4dc; color: var(--aviso); }
+.estado.rechazado, .estado.fallido, .estado.inactivo { background: #fdecea; color: var(--falla); }
+.paginador { display: flex; gap: 1rem; align-items: center; justify-content: flex-end; margin-top: .75rem; }
