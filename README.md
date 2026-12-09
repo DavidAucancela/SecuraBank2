@@ -129,3 +129,40 @@ Si algo falla, el crédito sigue APROBADO y basta con reintentar.
 
 Un **reconciliador** programado (`ReconciliadorPagos`, cada 60 s) retoma los pagos PENDIENTES con más de 30 s
 y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempotente (recuperación hacia adelante).
+
+## Pendientes
+
+Detectados al cerrar la Fase 6; ordenados por prioridad.
+
+### Defectos conocidos
+- **Intervalo del reconciliador no configurable**: `ReconciliadorPagos` lee `servicios.reconciliacion.intervalo-ms`,
+  pero `application.yml` lo define como `creditos.reconciliacion.intervalo-ms`. La variable
+  `RECONCILIACION_INTERVALO_MS` se ignora y siempre corre cada 60 s. Unificar el nombre de la propiedad.
+- **El gateway no tiene timeout de respuesta**: sin `spring.cloud.gateway.server.webflux.httpclient.response-timeout`
+  una petición lenta queda colgada y el 504 de `ErrorServicioHandler` nunca se produce. Configurarlo
+  (p. ej. 5 s, mayor que el timeout de 3 s entre créditos y socios).
+
+### Funcionalidad
+- **Autenticación** (decisión 5): JWT con roles ASESOR y ADMIN validado en el gateway; hoy la API es abierta.
+  Aprobar, rechazar y desembolsar deberían exigir ASESOR, y quedar registrado quién lo hizo.
+- **Reconciliador con varias instancias**: si se escala `servicio-creditos`, cada réplica ejecuta el reconciliador.
+  Es seguro por la idempotencia, pero duplica trabajo; usar un bloqueo distribuido (ShedLock sobre MySQL).
+- **Pagos PENDIENTES en el frontend**: se muestran, pero no hay una vista para que el asesor vea todos los pagos
+  atascados ni para reintentarlos manualmente.
+
+### Calidad y operación
+- **CI**: no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers)
+  y `ng test`/`ng build` en cada PR.
+- **Tests del frontend**: solo hay tests de lógica (`Transaccion`, cédula). Faltan tests de componentes y un e2e
+  del flujo socio → cuenta → crédito → desembolso → pago.
+- **Trazabilidad**: propagar un id de correlación desde el gateway a los servicios y a los logs
+  (Micrometer Tracing) para seguir una saga de punta a punta.
+- **Configuración del frontend**: la URL del gateway (`http://localhost:8080/api`) está fija en `core/api.ts`;
+  moverla a `environment` o servirla con un proxy.
+- **Java 21 local**: los tests requieren JDK 21; sin él, ejecutar Maven en el contenedor `maven:3.9-eclipse-temurin-21`.
+
+### Antes de producción
+- Credenciales de MySQL (`root/root`, `coop/coop`) en `docker-compose.yml`: moverlas a secretos.
+- Una base de datos por servicio (decisión 6), no dos esquemas en el mismo servidor.
+- Deshabilitar Swagger (`springdoc.api-docs.enabled=false`) o protegerlo detrás de la autenticación.
+- `ALLOWED_ORIGINS` del gateway con el dominio real del frontend.
