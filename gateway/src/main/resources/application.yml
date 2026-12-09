@@ -13,6 +13,11 @@ spring:
                 allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200}
                 allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowed-headers: "*"
+          # Sin timeout una petición lenta queda colgada y nunca se responde 504.
+          # Mayor que el timeout de 3 s entre créditos y socios, para que este conteste primero.
+          httpclient:
+            connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+            response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:5s}
           routes:
             - id: socios
               uri: ${SOCIOS_URL:http://localhost:8081}
