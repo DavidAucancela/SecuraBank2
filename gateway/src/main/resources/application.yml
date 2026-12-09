@@ -22,6 +22,27 @@ spring:
               uri: ${CREDITOS_URL:http://localhost:8082}
               predicates:
                 - Path=/api/creditos/**,/api/productos/**
+            # Documentación de cada servicio: /docs/socios/v3/api-docs → socios /v3/api-docs
+            - id: docs-socios
+              uri: ${SOCIOS_URL:http://localhost:8081}
+              predicates:
+                - Path=/docs/socios/**
+              filters:
+                - RewritePath=/docs/socios/(?<resto>.*), /${resto}
+            - id: docs-creditos
+              uri: ${CREDITOS_URL:http://localhost:8082}
+              predicates:
+                - Path=/docs/creditos/**
+              filters:
+                - RewritePath=/docs/creditos/(?<resto>.*), /${resto}
+# Swagger UI unificado en http://localhost:8080/swagger-ui.html
+springdoc:
+  swagger-ui:
+    urls:
+      - name: socios
+        url: /docs/socios/v3/api-docs
+      - name: creditos
+        url: /docs/creditos/v3/api-docs
 management:
   endpoints:
     web:
