@@ -5,6 +5,7 @@ import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebExceptionHandler;
 import reactor.core.publisher.Mono;
@@ -51,6 +52,10 @@ public class ErrorServicioHandler implements WebExceptionHandler {
                 return HttpStatus.SERVICE_UNAVAILABLE;
             }
             if (t instanceof TimeoutException) return HttpStatus.GATEWAY_TIMEOUT;
+            // El gateway convierte el response-timeout en ResponseStatusException(504) sin la causa original
+            if (t instanceof ResponseStatusException rse && rse.getStatusCode().value() == 504) {
+                return HttpStatus.GATEWAY_TIMEOUT;
+            }
             if (t.getCause() == t) break;
         }
         return null;

@@ -94,8 +94,8 @@ Cada servicio expone además `/v3/api-docs` y `/swagger-ui.html` en su propio pu
 
 Todas las respuestas de error siguen RFC 9457 (`application/problem+json`): `title`, `detail`, `status`
 y, en validaciones, `errores` por campo. Los errores inesperados devuelven 500 genérico (el detalle queda en el log).
-Si un servicio no responde, el gateway devuelve **503** (no conecta) o **504** (tiempo agotado: resultado incierto,
-reintentar con el mismo `transaccionId`).
+Si un servicio no responde, el gateway devuelve **503** (no conecta) o **504** (tiempo agotado tras 5 s, configurable con
+`GATEWAY_RESPONSE_TIMEOUT`: resultado incierto, reintentar con el mismo `transaccionId`).
 
 ## Tests
 
@@ -133,14 +133,6 @@ y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempo
 ## Pendientes
 
 Detectados al cerrar la Fase 6; ordenados por prioridad.
-
-### Defectos conocidos
-- **Intervalo del reconciliador no configurable**: `ReconciliadorPagos` lee `servicios.reconciliacion.intervalo-ms`,
-  pero `application.yml` lo define como `creditos.reconciliacion.intervalo-ms`. La variable
-  `RECONCILIACION_INTERVALO_MS` se ignora y siempre corre cada 60 s. Unificar el nombre de la propiedad.
-- **El gateway no tiene timeout de respuesta**: sin `spring.cloud.gateway.server.webflux.httpclient.response-timeout`
-  una petición lenta queda colgada y el 504 de `ErrorServicioHandler` nunca se produce. Configurarlo
-  (p. ej. 5 s, mayor que el timeout de 3 s entre créditos y socios).
 
 ### Funcionalidad
 - **Autenticación** (decisión 5): JWT con roles ASESOR y ADMIN validado en el gateway; hoy la API es abierta.

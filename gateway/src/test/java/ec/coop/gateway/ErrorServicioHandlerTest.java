@@ -23,6 +23,8 @@ class ErrorServicioHandlerTest {
     @Test
     void tiempoAgotadoEs504() {
         assertEquals(HttpStatus.GATEWAY_TIMEOUT, ErrorServicioHandler.clasificar(new TimeoutException()));
+        assertEquals(HttpStatus.GATEWAY_TIMEOUT, ErrorServicioHandler.clasificar(
+                new org.springframework.web.server.ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT)));
     }
 
     @Test
