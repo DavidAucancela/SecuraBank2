@@ -1,20 +1,31 @@
 package ec.coop.creditos.common;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Respuestas de error en formato RFC 9457 (ProblemDetail). */
+/**
+ * Respuestas de error en formato RFC 9457 (ProblemDetail).
+ * La clase base convierte las excepciones estándar de Spring MVC (método no permitido,
+ * parámetro faltante, ruta inexistente...) al mismo formato.
+ */
+@Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     ProblemDetail noEncontrado(RecursoNoEncontradoException ex) {
@@ -47,18 +58,37 @@ public class GlobalExceptionHandler {
         return problema(HttpStatus.CONFLICT, "Conflicto", "El registro viola una restricción de unicidad");
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    ProblemDetail validacion(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers,
+                                                                  HttpStatusCode status, WebRequest request) {
         Map<String, String> errores = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(e -> errores.putIfAbsent(e.getField(), e.getDefaultMessage()));
         ProblemDetail pd = problema(HttpStatus.BAD_REQUEST, "Datos inválidos", "Revise los campos indicados");
         pd.setProperty("errores", errores);
-        return pd;
+        return ResponseEntity.badRequest().body(pd);
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    ProblemDetail malFormado(Exception ex) {
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, HttpHeaders headers,
+                                                                  HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(malFormado());
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+                                                        HttpStatusCode status, WebRequest request) {
+        return ResponseEntity.badRequest().body(malFormado());
+    }
+
+    /** Último recurso: se registra completo pero al cliente no se le filtran detalles internos. */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail inesperado(Exception ex) {
+        log.error("Error no controlado", ex);
+        return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", "Ocurrió un error inesperado; intente más tarde");
+    }
+
+    private ProblemDetail malFormado() {
         return problema(HttpStatus.BAD_REQUEST, "Solicitud mal formada", "El cuerpo o los parámetros no tienen el formato esperado");
     }
 

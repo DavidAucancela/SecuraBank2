@@ -60,7 +60,7 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 4. **Fase 3 – Créditos ✅**: solicitud, reglas de aprobación, tabla de amortización (método francés).
 5. **Fase 4 – Integración ✅**: créditos ↔ socios (validar socio, desembolso a cuenta).
 6. **Fase 5 – Frontend ✅**: Angular con módulos socios, cuentas, créditos (simulación, decisión del asesor, desembolso y pagos idempotentes).
-7. **Fase 6 – Calidad**: manejo global de errores, Swagger/OpenAPI, tests, Flyway.
+7. **Fase 6 – Calidad ✅**: errores ProblemDetail en todas las capas (incluido el gateway), Swagger/OpenAPI unificado, tests de controlador e integración con Testcontainers, Flyway.
 
 ## Decisiones tomadas
 
@@ -83,6 +83,29 @@ Tests prioritarios: cálculo de amortización y reglas de aprobación.
 docker compose up -d --build
 curl localhost:8080/actuator/health        # gateway
 cd frontend && npx ng serve                # http://localhost:4200
+```
+
+## Documentación de la API
+
+Swagger UI unificado en http://localhost:8080/swagger-ui.html (selector socios / créditos).
+Cada servicio expone además `/v3/api-docs` y `/swagger-ui.html` en su propio puerto.
+
+## Errores
+
+Todas las respuestas de error siguen RFC 9457 (`application/problem+json`): `title`, `detail`, `status`
+y, en validaciones, `errores` por campo. Los errores inesperados devuelven 500 genérico (el detalle queda en el log).
+Si un servicio no responde, el gateway devuelve **503** (no conecta) o **504** (tiempo agotado: resultado incierto,
+reintentar con el mismo `transaccionId`).
+
+## Tests
+
+```bash
+# Backend (requiere Docker: los tests de integración levantan MySQL con Testcontainers)
+cd servicio-socios && ./mvnw test
+cd servicio-creditos && ./mvnw test
+cd gateway && ./mvnw test
+# Frontend
+cd frontend && npx ng test --watch=false
 ```
 
 ## Consistencia entre servicios (saga)
