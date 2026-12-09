@@ -20,3 +20,11 @@ management:
         include: health,info
 servicios:
   socios-url: ${SOCIOS_URL:http://localhost:8081}
+  timeout-ms: 3000
+
+# Reglas de aprobación: se ajustan sin recompilar (variables de entorno o perfil).
+creditos:
+  reglas:
+    antiguedad-minima-meses: ${REGLA_ANTIGUEDAD_MESES:3}
+    porcentaje-encaje: ${REGLA_ENCAJE_PCT:10}
+    porcentaje-maximo-cuota-ingresos: ${REGLA_CUOTA_INGRESOS_PCT:40}
