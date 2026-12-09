@@ -65,6 +65,9 @@ public class Credito {
     @Column(name = "fecha_resolucion")
     private Instant fechaResolucion;
 
+    @Column(name = "fecha_desembolso")
+    private java.time.LocalDate fechaDesembolso;
+
     /** Bloqueo optimista: si dos asesores resuelven el mismo crédito a la vez, uno recibe 409. */
     @Version
     private long version;

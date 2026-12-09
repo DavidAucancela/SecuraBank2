@@ -7,6 +7,10 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface CreditoRepository extends JpaRepository<Credito, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Credito c where c.id = :id")
+    java.util.Optional<Credito> findByIdParaActualizar(Long id);
+
     @Query("""
             select c from Credito c
             where (:socioId is null or c.socioId = :socioId)

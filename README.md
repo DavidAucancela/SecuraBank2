@@ -58,7 +58,7 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 2. **Fase 1 – Socios ✅**: CRUD de socios + validaciones (cédula ecuatoriana, unicidad).
 3. **Fase 2 – Cuentas ✅**: apertura, depósitos, retiros, movimientos (transaccional, sin saldo negativo).
 4. **Fase 3 – Créditos ✅**: solicitud, reglas de aprobación, tabla de amortización (método francés).
-5. **Fase 4 – Integración**: créditos ↔ socios (validar socio, desembolso a cuenta).
+5. **Fase 4 – Integración ✅**: créditos ↔ socios (validar socio, desembolso a cuenta).
 6. **Fase 5 – Frontend**: Angular con módulos socios, cuentas, créditos.
 7. **Fase 6 – Calidad**: manejo global de errores, Swagger/OpenAPI, tests, Flyway.
 
@@ -84,3 +84,25 @@ docker compose up -d --build
 curl localhost:8080/actuator/health        # gateway
 cd frontend && npx ng serve                # http://localhost:4200
 ```
+
+## Consistencia entre servicios (saga)
+
+Cada servicio tiene su propia base, así que no hay transacción distribuida. Cada paso es una transacción local
+y los movimientos en cuentas son **idempotentes por `transaccionId`**: reintentar nunca cobra ni acredita dos veces.
+
+**Desembolso** (`PATCH /api/creditos/{id}/desembolsar`)
+1. Acreditar en la cuenta con el id fijo `CRED-{id}-DESEMBOLSO`.
+2. Pasar el crédito a DESEMBOLSADO y generar las cuotas con la fecha real.
+
+Si algo falla, el crédito sigue APROBADO y basta con reintentar.
+
+**Pago de cuota** (`POST /api/creditos/{id}/pagos` con `transaccionId` del cliente)
+
+| Paso | Si falla |
+|---|---|
+| 1. Registrar pago PENDIENTE (un pago en curso por crédito) | 409 si ya hay otro en curso |
+| 2. Debitar la cuenta (`CRED-PAGO-{tx}`) | Saldo insuficiente → **FALLIDO**, no se movió dinero. Timeout/caída → sigue **PENDIENTE** (503) |
+| 3. Confirmar: cuota PAGADA; si era la última, crédito CANCELADO | Error técnico → sigue PENDIENTE. Regla de negocio → **compensación**: reverso del débito, pago **REVERSADO** |
+
+Un **reconciliador** programado (`ReconciliadorPagos`, cada 60 s) retoma los pagos PENDIENTES con más de 30 s
+y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempotente (recuperación hacia adelante).

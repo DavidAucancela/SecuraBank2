@@ -34,6 +34,8 @@ public class CreditoService {
     private final EvaluadorReglas evaluador;
     private final SociosClient socios;
     private final Clock clock;
+    private final ec.coop.creditos.pago.CuotaRepository cuotas;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
     @Transactional(readOnly = true)
     public TablaResponse simular(SimulacionRequest req) {
@@ -74,11 +76,12 @@ public class CreditoService {
         return creditos.buscar(socioId, estado, pageable).map(CreditoResponse::de);
     }
 
-    /** Proyección desde hoy; en la Fase 4 se usará la fecha real de desembolso. */
+    /** Proyección: desde la fecha de desembolso si ya se desembolsó, si no desde hoy. */
     @Transactional(readOnly = true)
     public TablaResponse tablaAmortizacion(Long id) {
         Credito c = buscar(id);
-        return TablaResponse.de(tabla(c.getMetodo(), c.getMonto(), c.getTasaAnual(), c.getPlazoMeses()));
+        LocalDate inicio = c.getFechaDesembolso() != null ? c.getFechaDesembolso() : LocalDate.now(clock);
+        return TablaResponse.de(calculadora.calcular(c.getMetodo(), c.getMonto(), c.getTasaAnual(), c.getPlazoMeses(), inicio));
     }
 
     /**
@@ -107,6 +110,38 @@ public class CreditoService {
         c.transicionar(EstadoCredito.RECHAZADO);
         c.setMotivoRechazo(req.motivo());
         c.setFechaResolucion(Instant.now(clock));
+        return CreditoResponse.de(c);
+    }
+
+    /**
+     * Desembolso en dos pasos, sin transacción distribuida:
+     *   1. [remoto] acreditar en la cuenta con un transaccionId fijo por crédito (CRED-{id}-DESEMBOLSO);
+     *   2. [local]  pasar a DESEMBOLSADO y generar las cuotas con la fecha real.
+     * Si el paso 1 no responde o el 2 falla, el crédito sigue APROBADO y basta con reintentar:
+     * el servicio de cuentas reconoce el transaccionId y no acredita dos veces.
+     * Llamar de nuevo sobre un crédito ya desembolsado devuelve el mismo resultado.
+     */
+    public CreditoResponse desembolsar(Long id) {
+        Credito c = tx.execute(s -> buscar(id));
+        if (c.getEstado() == EstadoCredito.DESEMBOLSADO || c.getEstado() == EstadoCredito.CANCELADO) {
+            return tx.execute(s -> CreditoResponse.de(buscar(id)));   // idempotente
+        }
+        if (!c.getEstado().puedePasarA(EstadoCredito.DESEMBOLSADO)) {
+            c.transicionar(EstadoCredito.DESEMBOLSADO);   // lanza el error de transición inválida
+        }
+        socios.acreditarDesembolso(c.getCuentaId(), "CRED-" + id + "-DESEMBOLSO", c.getMonto(),
+                "Desembolso crédito " + id);
+        return tx.execute(s -> completarDesembolso(id));
+    }
+
+    private CreditoResponse completarDesembolso(Long id) {
+        Credito c = creditos.findByIdParaActualizar(id).orElseThrow();
+        if (c.getEstado() == EstadoCredito.APROBADO) {
+            c.transicionar(EstadoCredito.DESEMBOLSADO);
+            c.setFechaDesembolso(LocalDate.now(clock));
+            tabla(c.getMetodo(), c.getMonto(), c.getTasaAnual(), c.getPlazoMeses()).cuotas()
+                    .forEach(p -> cuotas.save(new ec.coop.creditos.pago.Cuota(c, p)));
+        }
         return CreditoResponse.de(c);
     }
 

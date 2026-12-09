@@ -28,3 +28,7 @@ creditos:
     antiguedad-minima-meses: ${REGLA_ANTIGUEDAD_MESES:3}
     porcentaje-encaje: ${REGLA_ENCAJE_PCT:10}
     porcentaje-maximo-cuota-ingresos: ${REGLA_CUOTA_INGRESOS_PCT:40}
+  # Reprocesa pagos que quedaron PENDIENTES (p. ej. caída a mitad de la saga)
+  reconciliacion:
+    intervalo-ms: ${RECONCILIACION_INTERVALO_MS:60000}
+    antiguedad-segundos: ${RECONCILIACION_ANTIGUEDAD_S:30}
