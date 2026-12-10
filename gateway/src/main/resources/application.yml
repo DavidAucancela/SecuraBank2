@@ -14,6 +14,10 @@ spring:
     gateway:
       server:
         webflux:
+          # Activa X-Forwarded-For hacia los servicios (desde SCG 4.3 está apagado si no se configura).
+          # El gateway agrega al final la IP de quien se conecta; los servicios usan solo esa última entrada,
+          # así que lo que un cliente escriba antes no cuenta. Detrás de un balanceador, poner aquí su dirección.
+          trusted-proxies: ${GATEWAY_PROXIES_CONFIABLES:.*}
           globalcors:
             cors-configurations:
               '[/**]':
