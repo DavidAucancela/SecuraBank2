@@ -175,14 +175,21 @@ Con la sesión del frontend o con un token en Swagger, el usuario se identifica 
 - El interceptor agrega `Authorization: Bearer` y `X-Requested-With` a cada llamada a `/api`. Ante un **401** renueva
   la sesión **una sola vez** aunque fallen varias peticiones a la vez (con rotación, dos renovaciones en paralelo
   parecerían un robo) y repite las peticiones; si la sesión ya no es válida, vuelve al ingreso recordando la página.
-  El token se renueva solo un minuto antes de vencer, así que el 401 es la excepción.
+  El token se renueva solo un minuto antes de vencer, así que el 401 es la excepción. Si el token cambió mientras
+  viajaba la petición, la repite con el nuevo sin volver a renovar.
+- **Varias pestañas** comparten la cookie, así que se coordinan: renuevan de a una (Web Locks) y la que renueva pasa
+  el token a las demás (`BroadcastChannel`); ingresar o salir en una se refleja en todas, y la actividad en cualquiera
+  cuenta para la inactividad de todas.
 - **Guardas**: sin sesión, al ingreso con `?volver=` (solo rutas internas, para no servir de redirección abierta);
   con contraseña temporal, solo la pantalla de cambio; las rutas de administración usan `canMatch` por rol, así que
   un asesor ni siquiera descarga su código y ve una página 403. Los botones de acciones de ADMIN se ocultan al asesor,
   pero quien decide es siempre el servidor.
 - **Ingreso**: mensajes distintos para credenciales incorrectas, cuenta bloqueada (minutos restantes), demasiados
   intentos desde la red (cuenta regresiva de `Retry-After`) y servidor caído; aviso de Bloq Mayús.
-- **Cambio de contraseña**: las mismas reglas que el servidor, evaluadas al escribir, con medidor de fuerza.
+- **Cambio de contraseña**: las reglas se leen del servidor (`/api/auth/politica-contrasena`) y se evalúan al escribir,
+  con medidor de fuerza. Si se equivoca la actual, avisa cuántos intentos quedan; al bloquearse la cuenta, cierra la sesión.
+- **Sesiones abiertas** (menú del usuario): los equipos con la sesión iniciada, con «este equipo» marcado; se puede
+  cerrar uno o todos los demás.
 - **Inactividad**: tras 14 min sin teclado ni clics aparece un aviso con cuenta regresiva de 60 s (WCAG 2.2.1);
   sin respuesta, la sesión se cierra.
 - **Administración** (solo ADMIN): usuarios (crear, editar rol, restablecer contraseña, desbloquear, inactivar) y
@@ -252,11 +259,8 @@ Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la
 - **Pantalla de inicio** (Fase 11): la app abre en la lista de socios; falta un inicio con indicadores y la bandeja del asesor.
 - **Tablas anchas en móvil** (Fase 11): movimientos, cuotas y créditos se desplazan en horizontal por debajo de 600 px.
 - **Segundo factor para ADMIN**: TOTP (RFC 6238) en el ingreso de administradores.
-- **Sesiones en varias pestañas**: cada pestaña renueva por su cuenta (el margen de 15 s del servidor lo tolera) y la
-  inactividad se mide por pestaña; cerrar sesión en una no cierra las demás hasta su siguiente petición.
-  Coordinarlas con `BroadcastChannel`.
-- **Sesiones abiertas del usuario**: no hay una vista para ver y cerrar las propias sesiones en otros equipos
-  (hoy solo se cierran todas al cambiar la contraseña).
+- **Sesiones de otros usuarios**: un ADMIN puede cerrar todas las sesiones de alguien (inactivándolo o restableciendo
+  su contraseña), pero no ver ni cerrar una sesión concreta de otra persona.
 
 ### Seguridad y operación
 - **Revocación inmediata**: un token de acceso sigue valiendo hasta 10 min después de cerrar sesión o inactivar
@@ -271,14 +275,13 @@ Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la
   Definir cuánto tiempo se conserva y archivar lo anterior; con varias instancias, la limpieza nocturna corre en
   todas (es idempotente).
 - **Contraseñas filtradas**: comparar contra una lista de contraseñas comprometidas (p. ej. Pwned Passwords con k-anonimato).
-- **Intentos en el cambio de contraseña**: equivocarse en la contraseña actual al cambiarla no suma al bloqueo por intentos;
-  con una sesión robada se podrían probar contraseñas sin límite durante las 8 h que dura la sesión.
-- **Política de contraseña duplicada**: las reglas están en `PoliticaContrasena.java` y en `politica-contrasena.ts`;
-  si cambian, hay que tocar las dos (o exponerlas en un endpoint).
+- **Lógica de la política en dos lugares**: los parámetros vienen del servidor, pero la forma de evaluarlos está en
+  `PoliticaContrasena.java` y en `politica-contrasena.ts`; una regla nueva hay que agregarla en los dos.
 - **CI** (Fase 12): no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers),
   `ng test`/`ng build` y el script de contraste en cada PR.
 - **Tests del frontend** (Fase 12): hay tests de lógica, de los componentes base de `ui/`, del layout y de la
-  autenticación (sesión, interceptor, guardas, inactividad). Faltan tests de las pantallas, un e2e del flujo socio → cuenta → crédito → desembolso → pago y una auditoría con axe.
+  autenticación (sesión, pestañas, interceptor, guardas, inactividad, cambio de contraseña, sesiones abiertas).
+  Faltan tests del resto de las pantallas, un e2e del flujo socio → cuenta → crédito → desembolso → pago y una auditoría con axe.
 - **Trazabilidad**: propagar un id de correlación desde el gateway a los servicios y a los logs
   (Micrometer Tracing) para seguir una saga de punta a punta.
 - **Java 21 local**: los tests requieren JDK 21; sin él, ejecutar Maven en el contenedor `maven:3.9-eclipse-temurin-21`.
