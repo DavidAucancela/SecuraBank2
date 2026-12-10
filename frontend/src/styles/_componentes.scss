@@ -1,0 +1,169 @@
+// Estilos de los componentes que son directivas sobre elementos nativos (botón, tabla, tarjeta, controles).
+// Los componentes con plantilla propia llevan sus estilos encapsulados.
+
+// ── Botón: button[appBoton] / a[appBoton] ──────────────────────
+.boton {
+  --boton-fondo: var(--accion);
+  --boton-texto: var(--accion-texto);
+  --boton-borde: transparent;
+  --boton-hover: var(--accion-hover);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2);
+  height: 2.375rem; padding: 0 var(--esp-4);
+  border: 1px solid var(--boton-borde); border-radius: var(--radio);
+  background: var(--boton-fondo); color: var(--boton-texto);
+  font-size: var(--texto-md); font-weight: var(--peso-medio); line-height: 1;
+  text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none;
+  transition: background var(--duracion-rapida) var(--curva), border-color var(--duracion-rapida) var(--curva),
+              box-shadow var(--duracion-rapida) var(--curva), transform var(--duracion-rapida) var(--curva);
+
+  &:hover:not(:disabled, [aria-disabled='true']) { background: var(--boton-hover); text-decoration: none; }
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled, &[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+  svg { flex-shrink: 0; }
+
+  &.secundario { --boton-fondo: var(--superficie); --boton-texto: var(--texto); --boton-borde: var(--borde-fuerte); --boton-hover: var(--superficie-hover); box-shadow: var(--sombra-1); }
+  &.fantasma { --boton-fondo: transparent; --boton-texto: var(--texto-suave); --boton-hover: var(--superficie-hover); }
+  &.fantasma:hover { color: var(--texto); }
+  &.peligro { --boton-fondo: var(--peligro); --boton-texto: var(--texto-invertido); --boton-hover: var(--peligro-hover); }
+  &.peligro-suave { --boton-fondo: transparent; --boton-texto: var(--peligro-texto); --boton-borde: var(--borde-fuerte); --boton-hover: var(--peligro-suave); }
+  &.sm { height: 2rem; padding: 0 var(--esp-3); font-size: var(--texto-sm); }
+  &.lg { height: 2.75rem; padding: 0 var(--esp-5); font-size: var(--texto-base); }
+  &.icono { width: 2.375rem; padding: 0; &.sm { width: 2rem; } }
+  &.bloque { width: 100%; }
+
+  // Estado cargando: oculta el contenido y muestra un spinner, sin cambiar el ancho
+  &.cargando { position: relative; color: transparent !important; pointer-events: none;
+    > * { visibility: hidden; }
+    &::after {
+      content: ''; position: absolute; inset: 0; margin: auto; width: 1rem; height: 1rem;
+      border: 2px solid var(--boton-texto); border-right-color: transparent; border-radius: 50%;
+      animation: girar 0.7s linear infinite;
+    }
+  }
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+// ── Controles de formulario ────────────────────────────────────
+.control {
+  width: 100%; height: 2.5rem; padding: 0 var(--esp-3);
+  border: 1px solid var(--borde-fuerte); border-radius: var(--radio);
+  background: var(--superficie); color: var(--texto); font-size: var(--texto-md);
+  transition: border-color var(--duracion-rapida) var(--curva), box-shadow var(--duracion-rapida) var(--curva);
+
+  &::placeholder { color: var(--texto-tenue); }
+  &:hover:not(:disabled) { border-color: var(--texto-tenue); }
+  &:focus-visible { outline: none; border-color: var(--accion); box-shadow: 0 0 0 3px color-mix(in srgb, var(--foco) 35%, transparent); }
+  &[aria-invalid='true'] { border-color: var(--peligro); }
+  &[aria-invalid='true']:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--peligro) 30%, transparent); }
+  &:disabled, &[readonly] { background: var(--superficie-sutil); color: var(--texto-suave); cursor: not-allowed; }
+  &.num { text-align: right; }
+}
+select.control {
+  appearance: none; padding-right: var(--esp-8);
+  background-image: linear-gradient(45deg, transparent 50%, var(--texto-suave) 50%), linear-gradient(135deg, var(--texto-suave) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+textarea.control { height: auto; min-height: 5rem; padding: var(--esp-2) var(--esp-3); resize: vertical; }
+
+// ── Tarjeta ────────────────────────────────────────────────────
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg);
+  box-shadow: var(--sombra-1);
+  > .tarjeta-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3);
+    padding: var(--esp-4) var(--esp-5); border-bottom: 1px solid var(--borde);
+    h2, h3 { font-size: var(--texto-base); } }
+  > .tarjeta-cuerpo { padding: var(--esp-5); }
+  > .tarjeta-pie { padding: var(--esp-3) var(--esp-5); border-top: 1px solid var(--borde); background: var(--superficie-sutil);
+    border-radius: 0 0 var(--radio-lg) var(--radio-lg); }
+  > table, > .tabla-contenedor { border-radius: 0 0 var(--radio-lg) var(--radio-lg); }
+}
+
+// ── Tabla de datos ─────────────────────────────────────────────
+.tabla-contenedor { overflow-x: auto; }
+.tabla {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--texto-md);
+  th, td { padding: var(--esp-3) var(--esp-4); text-align: left; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--superficie-sutil); color: var(--texto-suave);
+       font-size: var(--texto-xs); font-weight: var(--peso-semi); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  th.num, td.num { text-align: right; }
+  tbody tr { transition: background var(--duracion-rapida) var(--curva); }
+  tbody tr:hover { background: var(--superficie-hover); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tr.tachado td { color: var(--texto-tenue); text-decoration: line-through; }
+  tr.destacada td { background: var(--accion-suave); }
+  td a { font-weight: var(--peso-medio); text-decoration: none; &:hover { text-decoration: underline; } }
+  .acciones-fila { text-align: right; white-space: nowrap; }
+}
+
+// ── Lista de definiciones (ficha de datos) ─────────────────────
+.ficha {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--esp-4) var(--esp-6);
+  dt { color: var(--texto-tenue); font-size: var(--texto-xs); font-weight: var(--peso-medio); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+  dd { font-size: var(--texto-md); font-weight: var(--peso-medio); }
+}
+
+// ── Separador de secciones ─────────────────────────────────────
+.seccion { display: flex; flex-direction: column; gap: var(--esp-3); }
+.seccion-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); min-height: 2.375rem; }
+
+// ── Esqueleto de carga ─────────────────────────────────────────
+.esqueleto {
+  display: block; height: 0.875rem; border-radius: var(--radio-sm);
+  background: linear-gradient(90deg, var(--superficie-sutil) 25%, var(--superficie-hover) 37%, var(--superficie-sutil) 63%);
+  background-size: 400% 100%; animation: brillo 1.4s ease infinite;
+}
+@keyframes brillo { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+// ── Diálogos (CDK) ─────────────────────────────────────────────
+.cdk-overlay-backdrop.velo { background: var(--velo); backdrop-filter: blur(2px); }
+.dialogo-panel { max-width: calc(100vw - 2rem); }
+
+// ── Menús (CDK menu) ───────────────────────────────────────────
+.menu {
+  min-width: 13rem; padding: var(--esp-1); background: var(--superficie-elevada); border: 1px solid var(--borde);
+  border-radius: var(--radio-lg); box-shadow: var(--sombra-3); display: flex; flex-direction: column; gap: 2px;
+  animation: menu-aparecer var(--duracion-rapida) var(--curva);
+}
+.menu-item {
+  display: flex; align-items: center; gap: var(--esp-3); width: 100%; height: 2.25rem; padding: 0 var(--esp-3);
+  border: 0; border-radius: var(--radio-sm); background: transparent; color: var(--texto); font-size: var(--texto-md);
+  text-align: left; text-decoration: none; cursor: pointer;
+  svg { color: var(--texto-suave); flex-shrink: 0; }
+  .marca-check { margin-left: auto; color: var(--accion); }
+  &:hover, &:focus-visible, &.cdk-menu-item-active { background: var(--superficie-hover); outline: none; }
+  &.peligro, &.peligro svg { color: var(--peligro-texto); }
+}
+.menu-separador { height: 1px; margin: var(--esp-1) 0; background: var(--borde); }
+.menu-cabecera { padding: var(--esp-2) var(--esp-3); }
+@keyframes menu-aparecer { from { opacity: 0; transform: translateY(-4px); } }
+
+// ── Control segmentado (filtros y alternativas excluyentes) ────
+.segmentado {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radio); background: var(--superficie-sutil);
+  border: 1px solid var(--borde); flex-wrap: wrap;
+  button {
+    display: inline-flex; align-items: center; gap: var(--esp-2); height: 1.875rem; padding: 0 var(--esp-3); border: 0;
+    border-radius: calc(var(--radio) - 3px); background: transparent; color: var(--texto-suave);
+    font-size: var(--texto-sm); font-weight: var(--peso-medio); cursor: pointer; white-space: nowrap;
+    &:hover { color: var(--texto); }
+    &[aria-checked='true'], &[aria-pressed='true'] { background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-1); }
+  }
+}
+
+// ── Barra de filtros sobre una tabla ───────────────────────────
+.filtros {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap;
+  padding: var(--esp-4); border-bottom: 1px solid var(--borde);
+}
+.buscador { position: relative; flex: 1; min-width: 14rem; max-width: 22rem;
+  svg { position: absolute; left: var(--esp-3); top: 50%; transform: translateY(-50%); color: var(--texto-tenue); pointer-events: none; }
+  .control { padding-left: 2.25rem; }
+}
+
+// ── Celda con avatar y dos líneas ──────────────────────────────
+.persona { display: flex; align-items: center; gap: var(--esp-3); min-width: 0;
+  .lineas { display: flex; flex-direction: column; min-width: 0; }
+  .secundaria { color: var(--texto-tenue); font-size: var(--texto-xs); }
+}

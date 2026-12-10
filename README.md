@@ -61,6 +61,12 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 5. **Fase 4 – Integración ✅**: créditos ↔ socios (validar socio, desembolso a cuenta).
 6. **Fase 5 – Frontend ✅**: Angular con módulos socios, cuentas, créditos (simulación, decisión del asesor, desembolso y pagos idempotentes).
 7. **Fase 6 – Calidad ✅**: errores ProblemDetail en todas las capas (incluido el gateway), Swagger/OpenAPI unificado, tests de controlador e integración con Testcontainers, Flyway.
+8. **Fase 7 – Sistema de diseño ✅**: tokens en tres capas, tema claro/oscuro, componentes propios sobre Angular CDK, layout con menú lateral y pantallas migradas.
+9. **Fase 8 – Autenticación (backend)**: `servicio-auth` con JWT, roles y permisos por endpoint en el gateway y los servicios.
+10. **Fase 9 – Auditoría y cuatro ojos**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
+11. **Fase 10 – Autenticación (frontend)**: login, cambio de contraseña, renovación de sesión, guardas por rol, administración de usuarios.
+12. **Fase 11 – Rediseño de pantallas**: inicio con indicadores, ficha 360 del socio, solicitud por pasos, bandeja de pagos pendientes, búsqueda global.
+13. **Fase 12 – Calidad del frontend**: e2e con Playwright por rol, auditoría de accesibilidad y CI en GitHub Actions.
 
 ## Decisiones tomadas
 
@@ -70,7 +76,9 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 2. **Productos de crédito** (consumo, microcrédito) en una tabla con su tasa. Amortización **francesa y alemana**, elegida al crear el crédito.
 3. **Desembolso** a la cuenta de ahorro del socio.
 4. **Pagos** debitados de la cuenta de ahorro. Operaciones **idempotentes** con `transaccionId`; si falla una de las dos partes, se aplica una compensación (reverso).
-5. **Autenticación** después del MVP: JWT con roles ASESOR y ADMIN, validado en el gateway.
+5. **Autenticación** con un servicio propio (`servicio-auth`) que emite JWT firmados (RS256, claves publicadas en JWKS).
+   Roles: **ASESOR** (operación diaria), **ADMIN** (todo lo del asesor, más usuarios, inactivar socios y cerrar cuentas)
+   y **SISTEMA** (llamadas entre servicios). No hay rol de cajero. Quien solicita un crédito no puede aprobarlo.
 6. **Un contenedor MySQL con dos esquemas**, para simplificar. En producción cada servicio tendría su propia base de datos.
 7. **Java 21, Spring Boot 4 y Angular 22.**
 8. **Spring Cloud Gateway** (:8080): enruta y centraliza el CORS. El frontend solo habla con el gateway.
@@ -84,6 +92,23 @@ docker compose up -d --build
 curl localhost:8080/actuator/health        # gateway
 cd frontend && npx ng serve                # http://localhost:4200
 ```
+
+En desarrollo, `ng serve` reenvía `/api`, `/swagger-ui` y `/v3` al gateway (`frontend/proxy.conf.json`):
+el navegador ve un solo origen, sin CORS. Así lo necesitará la cookie de sesión de la Fase 8.
+
+## Frontend: sistema de diseño
+
+- **Tokens** (`src/styles/_tokens.scss`) en tres capas: primitivos (paleta petróleo y pizarra), semánticos
+  (`--superficie`, `--texto-suave`, `--accion`, `--peligro`…) y de componente. Las pantallas solo usan los semánticos.
+- **Tema claro y oscuro**: sigue al sistema operativo y se puede fijar desde la barra superior (se recuerda en `localStorage`).
+  El contraste AA de cada par texto/fondo, en ambos temas, se comprueba con `python3 frontend/scripts/verificar-contraste.py`.
+- **Componentes** en `src/app/ui/`: botón, campo (etiqueta, ayuda y error enlazados para lectores de pantalla), chip de estado,
+  KPI, alerta, avisos (toasts), confirmación (diálogo del CDK), paginador, esqueleto de carga, estado vacío, avatar, icono.
+  Los formularios usan Signal Forms. Los iconos vienen de `lucide` (solo entran al bundle los que se importan en `ui/iconos.ts`).
+- **Catálogo** en http://localhost:4200/diseno (solo en desarrollo) con todos los componentes y la paleta.
+- **Accesibilidad**: enlace para saltar al contenido, foco al `<main>` al navegar, `aria-current` en el menú,
+  avisos en regiones `aria-live`, diálogos con título asociado y retorno del foco, `prefers-reduced-motion`.
+- Tipografía Inter servida desde el propio bundle (`@fontsource-variable/inter`), sin CDN.
 
 ## Documentación de la API
 
@@ -106,6 +131,7 @@ cd servicio-creditos && ./mvnw test
 cd gateway && ./mvnw test
 # Frontend
 cd frontend && npx ng test --watch=false
+python3 frontend/scripts/verificar-contraste.py   # contraste WCAG AA de los tokens
 ```
 
 ## Consistencia entre servicios (saga)
@@ -132,25 +158,26 @@ y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempo
 
 ## Pendientes
 
-Detectados al cerrar la Fase 6; ordenados por prioridad.
+Actualizados al cerrar la Fase 7; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
 
 ### Funcionalidad
-- **Autenticación** (decisión 5): JWT con roles ASESOR y ADMIN validado en el gateway; hoy la API es abierta.
-  Aprobar, rechazar y desembolsar deberían exigir ASESOR, y quedar registrado quién lo hizo.
+- **Autenticación** (decisión 5, Fases 8 y 10): hoy la API y el frontend son abiertos.
+  Aprobar, rechazar y desembolsar deberían exigir un rol y quedar registrado quién lo hizo (Fase 9).
 - **Reconciliador con varias instancias**: si se escala `servicio-creditos`, cada réplica ejecuta el reconciliador.
   Es seguro por la idempotencia, pero duplica trabajo; usar un bloqueo distribuido (ShedLock sobre MySQL).
-- **Pagos PENDIENTES en el frontend**: se muestran, pero no hay una vista para que el asesor vea todos los pagos
+- **Pagos PENDIENTES en el frontend** (Fase 11): se muestran, pero no hay una vista para que el asesor vea todos los pagos
   atascados ni para reintentarlos manualmente.
+- **Pantalla de inicio** (Fase 11): la app abre en la lista de socios; falta un inicio con indicadores y la bandeja del asesor.
+- **Tablas anchas en móvil**: movimientos, cuotas y créditos se desplazan en horizontal por debajo de 600 px.
+  Funciona, pero en Fase 11 conviene mostrarlas como tarjetas apiladas en pantallas pequeñas.
 
 ### Calidad y operación
-- **CI**: no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers)
-  y `ng test`/`ng build` en cada PR.
-- **Tests del frontend**: solo hay tests de lógica (`Transaccion`, cédula). Faltan tests de componentes y un e2e
-  del flujo socio → cuenta → crédito → desembolso → pago.
+- **CI** (Fase 12): no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers),
+  `ng test`/`ng build` y el script de contraste en cada PR.
+- **Tests del frontend** (Fase 12): hay tests de lógica y de los componentes base de `ui/` y el layout.
+  Faltan tests de las pantallas, un e2e del flujo socio → cuenta → crédito → desembolso → pago y una auditoría con axe.
 - **Trazabilidad**: propagar un id de correlación desde el gateway a los servicios y a los logs
   (Micrometer Tracing) para seguir una saga de punta a punta.
-- **Configuración del frontend**: la URL del gateway (`http://localhost:8080/api`) está fija en `core/api.ts`;
-  moverla a `environment` o servirla con un proxy.
 - **Java 21 local**: los tests requieren JDK 21; sin él, ejecutar Maven en el contenedor `maven:3.9-eclipse-temurin-21`.
 
 ### Antes de producción
@@ -158,3 +185,5 @@ Detectados al cerrar la Fase 6; ordenados por prioridad.
 - Una base de datos por servicio (decisión 6), no dos esquemas en el mismo servidor.
 - Deshabilitar Swagger (`springdoc.api-docs.enabled=false`) o protegerlo detrás de la autenticación.
 - `ALLOWED_ORIGINS` del gateway con el dominio real del frontend.
+- Servir el frontend y la API bajo el mismo dominio con un proxy inverso (nginx o el propio gateway):
+  el proxy de `ng serve` es solo de desarrollo y la cookie de sesión de la Fase 8 exige mismo origen.

@@ -1,0 +1,212 @@
+// Tokens en tres capas:
+//   1. Primitivos: la paleta cruda. No se usan directamente en componentes.
+//   2. Semánticos: qué significa cada color (acción, superficie, texto, estados). El tema solo cambia esta capa.
+//   3. De componente: se definen en cada componente a partir de los semánticos.
+
+:root {
+  // ── 1. Primitivos ─────────────────────────────────────────────
+  --petroleo-50: #eef6f8;
+  --petroleo-100: #d6eaef;
+  --petroleo-200: #acd3de;
+  --petroleo-300: #78b4c6;
+  --petroleo-400: #4896ad;
+  --petroleo-500: #2a7a92;
+  --petroleo-600: #1d6378;
+  --petroleo-700: #175062;
+  --petroleo-800: #123f4d;
+  --petroleo-900: #0d2e39;
+  --petroleo-950: #081e26;
+
+  --pizarra-0: #ffffff;
+  --pizarra-50: #f6f8fa;
+  --pizarra-100: #eef1f4;
+  --pizarra-200: #dde3e9;
+  --pizarra-300: #c3ccd5;
+  --pizarra-400: #95a2af;
+  --pizarra-500: #5d6a78;
+  --pizarra-600: #4e5b68;
+  --pizarra-700: #394450;
+  --pizarra-800: #252f38;
+  --pizarra-850: #1c242c;
+  --pizarra-900: #161d24;
+  --pizarra-950: #0e1318;
+
+  --verde-50: #ecf8f1;
+  --verde-500: #23915a;
+  --verde-600: #1b7a4a;
+  --verde-700: #16633d;
+  --verde-300: #6fcf9a;
+
+  --ambar-50: #fdf6e7;
+  --ambar-500: #c98a0b;
+  --ambar-700: #8a5a00;
+  --ambar-300: #f0c15c;
+
+  --rojo-50: #fdeeec;
+  --rojo-500: #d93c2e;
+  --rojo-600: #b9301f;
+  --rojo-700: #962619;
+  --rojo-300: #f5958a;
+
+  --azul-50: #edf3fd;
+  --azul-600: #2f5fc4;
+  --azul-700: #244b9e;
+  --azul-300: #93b4f2;
+
+  // ── Escalas no cromáticas ─────────────────────────────────────
+  --fuente: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+
+  --texto-xs: 0.75rem;   // 12
+  --texto-sm: 0.8125rem; // 13
+  --texto-md: 0.875rem;  // 14 — tablas y formularios
+  --texto-base: 0.9375rem; // 15
+  --texto-lg: 1.125rem;  // 18
+  --texto-xl: 1.375rem;  // 22
+  --texto-2xl: 1.75rem;  // 28
+  --texto-3xl: 2.25rem;  // 36
+
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-negrita: 700;
+
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.25rem;
+  --esp-6: 1.5rem;
+  --esp-8: 2rem;
+  --esp-10: 2.5rem;
+  --esp-12: 3rem;
+
+  --radio-sm: 6px;
+  --radio: 8px;
+  --radio-lg: 12px;
+  --radio-xl: 16px;
+  --radio-pildora: 999px;
+
+  --duracion-rapida: 120ms;
+  --duracion: 200ms;
+  --duracion-lenta: 320ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+
+  --ancho-lateral: 248px;
+  --ancho-lateral-compacto: 68px;
+  --alto-barra: 60px;
+  --ancho-contenido: 80rem;
+
+  // ── 2. Semánticos: tema claro ─────────────────────────────────
+  color-scheme: light;
+  --fondo: var(--pizarra-50);
+  --superficie: var(--pizarra-0);
+  --superficie-sutil: var(--pizarra-100);
+  --superficie-hover: var(--pizarra-100);
+  --superficie-elevada: var(--pizarra-0);
+  --superficie-invertida: var(--petroleo-900);
+  --borde: var(--pizarra-200);
+  --borde-fuerte: var(--pizarra-300);
+
+  --texto: var(--pizarra-900);
+  --texto-suave: var(--pizarra-600);
+  --texto-tenue: var(--pizarra-500);
+  --texto-invertido: var(--pizarra-0);
+
+  --accion: var(--petroleo-600);
+  --accion-hover: var(--petroleo-700);
+  --accion-activa: var(--petroleo-800);
+  --accion-texto: var(--pizarra-0);
+  --accion-suave: var(--petroleo-50);
+  --accion-suave-texto: var(--petroleo-700);
+  --enlace: var(--petroleo-600);
+  --foco: var(--petroleo-400);
+
+  --exito: var(--verde-600);
+  --exito-suave: var(--verde-50);
+  --exito-texto: var(--verde-700);
+  --aviso: var(--ambar-500);
+  --aviso-suave: var(--ambar-50);
+  --aviso-texto: var(--ambar-700);
+  --peligro: var(--rojo-600);
+  --peligro-hover: var(--rojo-700);
+  --peligro-suave: var(--rojo-50);
+  --peligro-texto: var(--rojo-700);
+  --info: var(--azul-600);
+  --info-suave: var(--azul-50);
+  --info-texto: var(--azul-700);
+
+  --sombra-1: 0 1px 2px rgb(16 24 32 / 0.06), 0 1px 1px rgb(16 24 32 / 0.04);
+  --sombra-2: 0 4px 12px -2px rgb(16 24 32 / 0.08), 0 2px 4px -2px rgb(16 24 32 / 0.06);
+  --sombra-3: 0 16px 40px -8px rgb(16 24 32 / 0.18), 0 4px 12px -4px rgb(16 24 32 / 0.1);
+  --velo: rgb(14 19 24 / 0.45);
+
+  // Gráficos: series distinguibles también en escala de grises
+  --serie-1: var(--petroleo-600);
+  --serie-2: var(--petroleo-300);
+  --serie-3: var(--ambar-500);
+  --serie-4: var(--verde-600);
+  --serie-5: var(--rojo-500);
+}
+
+@mixin tema-oscuro {
+  color-scheme: dark;
+  --fondo: var(--pizarra-950);
+  --superficie: var(--pizarra-900);
+  --superficie-sutil: var(--pizarra-850);
+  --superficie-hover: var(--pizarra-800);
+  --superficie-elevada: var(--pizarra-850);
+  --superficie-invertida: var(--pizarra-0);
+  --borde: var(--pizarra-800);
+  --borde-fuerte: var(--pizarra-700);
+
+  --texto: #e7ecf1;
+  --texto-suave: #a9b5c1;
+  --texto-tenue: #8794a1;
+  --texto-invertido: var(--pizarra-950);
+
+  --accion: var(--petroleo-300);
+  --accion-hover: var(--petroleo-200);
+  --accion-activa: var(--petroleo-100);
+  --accion-texto: var(--petroleo-950);
+  --accion-suave: rgb(72 150 173 / 0.16);
+  --accion-suave-texto: var(--petroleo-200);
+  --enlace: var(--petroleo-300);
+  --foco: var(--petroleo-300);
+
+  --exito: var(--verde-300);
+  --exito-suave: rgb(35 145 90 / 0.18);
+  --exito-texto: var(--verde-300);
+  --aviso: var(--ambar-300);
+  --aviso-suave: rgb(201 138 11 / 0.18);
+  --aviso-texto: var(--ambar-300);
+  --peligro: var(--rojo-300);
+  --peligro-hover: #f8b2aa;
+  --peligro-suave: rgb(217 60 46 / 0.18);
+  --peligro-texto: var(--rojo-300);
+  --info: var(--azul-300);
+  --info-suave: rgb(47 95 196 / 0.2);
+  --info-texto: var(--azul-300);
+
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sombra-2: 0 4px 12px -2px rgb(0 0 0 / 0.5);
+  --sombra-3: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --velo: rgb(0 0 0 / 0.6);
+
+  --serie-1: var(--petroleo-300);
+  --serie-2: var(--petroleo-600);
+  --serie-3: var(--ambar-300);
+  --serie-4: var(--verde-300);
+  --serie-5: var(--rojo-300);
+}
+
+// El tema elegido por el usuario gana; si no eligió, se sigue al sistema operativo.
+:root[data-tema='oscuro'] {
+  @include tema-oscuro;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) {
+    @include tema-oscuro;
+  }
+}

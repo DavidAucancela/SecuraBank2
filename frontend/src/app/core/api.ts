@@ -5,8 +5,8 @@ import {
   Simulacion, Socio, SocioForm, Solicitud, Tabla,
 } from './modelos';
 
-/** El frontend solo habla con el gateway. */
-export const API = 'http://localhost:8080/api';
+/** El frontend solo habla con el gateway: en desarrollo a través del proxy de ng serve (proxy.conf.json), así la cookie de sesión es del mismo origen. */
+export const API = '/api';
 
 function params(obj: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
