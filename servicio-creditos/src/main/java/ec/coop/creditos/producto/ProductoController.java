@@ -1,6 +1,8 @@
 package ec.coop.creditos.producto;
 
+import ec.coop.creditos.seguridad.Permisos;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +22,7 @@ public class ProductoController {
                                    int plazoMinimo, int plazoMaximo) {}
 
     @GetMapping
+    @PreAuthorize(Permisos.LECTURA)
     public List<ProductoResponse> listar() {
         return repo.findByActivoTrueOrderByIdAsc().stream()
                 .map(p -> new ProductoResponse(p.getId(), p.getCodigo(), p.getNombre(), p.getTasaAnual(),

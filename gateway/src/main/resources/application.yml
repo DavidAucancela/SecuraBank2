@@ -3,6 +3,13 @@ server:
 spring:
   application:
     name: gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8083/.well-known/jwks.json}
+          issuer-uri: ${AUTH_EMISOR:http://servicio-auth:8083}
+          audiences: securabank-api
   cloud:
     gateway:
       server:
@@ -13,12 +20,30 @@ spring:
                 allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200}
                 allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowed-headers: "*"
+                # La cookie de sesión solo viaja entre orígenes distintos con credenciales permitidas
+                allow-credentials: true
           # Sin timeout una petición lenta queda colgada y nunca se responde 504.
           # Mayor que el timeout de 3 s entre créditos y socios, para que este conteste primero.
           httpclient:
             connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
             response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:5s}
           routes:
+            # Ingreso: límite por IP contra fuerza bruta distribuida entre usuarios
+            # (servicio-auth además bloquea cada usuario tras 5 fallos)
+            - id: auth-login
+              uri: ${AUTH_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/auth/login
+                - Method=POST
+              filters:
+                - name: LimitePorIp
+                  args:
+                    maximo: ${LOGIN_MAXIMO_POR_MINUTO:10}
+                    ventanaSegundos: 60
+            - id: auth
+              uri: ${AUTH_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/auth/**,/api/usuarios/**,/api/accesos/**
             - id: socios
               uri: ${SOCIOS_URL:http://localhost:8081}
               predicates:
@@ -27,23 +52,32 @@ spring:
               uri: ${CREDITOS_URL:http://localhost:8082}
               predicates:
                 - Path=/api/creditos/**,/api/productos/**
-            # Documentación de cada servicio: /docs/socios/v3/api-docs → socios /v3/api-docs
+            # Solo la especificación OpenAPI de cada servicio: /docs/socios/v3/api-docs → socios /v3/api-docs.
+            # Un patrón más amplio (/docs/socios/**) permitiría llegar a la API sin pasar por las reglas de /api.
+            - id: docs-auth
+              uri: ${AUTH_URL:http://localhost:8083}
+              predicates:
+                - Path=/docs/auth/v3/api-docs/**
+              filters:
+                - RewritePath=/docs/auth/(?<resto>.*), /${resto}
             - id: docs-socios
               uri: ${SOCIOS_URL:http://localhost:8081}
               predicates:
-                - Path=/docs/socios/**
+                - Path=/docs/socios/v3/api-docs/**
               filters:
                 - RewritePath=/docs/socios/(?<resto>.*), /${resto}
             - id: docs-creditos
               uri: ${CREDITOS_URL:http://localhost:8082}
               predicates:
-                - Path=/docs/creditos/**
+                - Path=/docs/creditos/v3/api-docs/**
               filters:
                 - RewritePath=/docs/creditos/(?<resto>.*), /${resto}
 # Swagger UI unificado en http://localhost:8080/swagger-ui.html
 springdoc:
   swagger-ui:
     urls:
+      - name: auth
+        url: /docs/auth/v3/api-docs
       - name: socios
         url: /docs/socios/v3/api-docs
       - name: creditos
@@ -52,4 +86,5 @@ management:
   endpoints:
     web:
       exposure:
+        # gateway (rutas) solo para ADMIN: ver SeguridadGateway
         include: health,info,gateway

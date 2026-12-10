@@ -1,3 +1,5 @@
+# Requiere un archivo .env (copie .env.example): secretos de desarrollo fuera del repositorio.
+# Solo el gateway (8080) y MySQL (3306, para herramientas locales) se publican en el host.
 services:
   mysql:
     image: mysql:8.4
@@ -5,37 +7,61 @@ services:
       MYSQL_ROOT_PASSWORD: root
     ports: ["3306:3306"]
     volumes:
-      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
       - mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
       interval: 5s
       retries: 20
 
+  # Crea esquemas y usuarios si faltan (idempotente) y termina
+  mysql-esquemas:
+    image: mysql:8.4
+    volumes:
+      - ./docker/mysql:/sql:ro
+    entrypoint: ["sh", "-c", "mysql -h mysql -uroot -proot < /sql/01-schemas.sql"]
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  servicio-auth:
+    build: ./servicio-auth
+    environment:
+      DB_HOST: mysql
+      ADMIN_CONTRASENA_INICIAL: ${ADMIN_CONTRASENA_INICIAL:?Copie .env.example a .env}
+      CREDITOS_CLIENT_SECRET: ${CREDITOS_CLIENT_SECRET:?Copie .env.example a .env}
+      AUTH_CLAVE_PRIVADA: ${AUTH_CLAVE_PRIVADA:-}
+      # http://localhost es contexto seguro para el navegador: la cookie Secure funciona sin HTTPS en desarrollo
+      AUTH_COOKIE_SEGURA: "true"
+    depends_on:
+      mysql-esquemas: { condition: service_completed_successfully }
+
   servicio-socios:
     build: ./servicio-socios
     environment:
       DB_HOST: mysql
-    ports: ["8081:8081"]
+      AUTH_JWKS_URI: http://servicio-auth:8083/.well-known/jwks.json
     depends_on:
-      mysql: { condition: service_healthy }
+      mysql-esquemas: { condition: service_completed_successfully }
 
   servicio-creditos:
     build: ./servicio-creditos
     environment:
       DB_HOST: mysql
       SOCIOS_URL: http://servicio-socios:8081
-    ports: ["8082:8082"]
+      AUTH_JWKS_URI: http://servicio-auth:8083/.well-known/jwks.json
+      AUTH_TOKEN_URI: http://servicio-auth:8083/oauth2/token
+      CREDITOS_CLIENT_SECRET: ${CREDITOS_CLIENT_SECRET:?Copie .env.example a .env}
     depends_on:
-      mysql: { condition: service_healthy }
+      mysql-esquemas: { condition: service_completed_successfully }
 
   gateway:
     build: ./gateway
     environment:
+      AUTH_URL: http://servicio-auth:8083
       SOCIOS_URL: http://servicio-socios:8081
       CREDITOS_URL: http://servicio-creditos:8082
+      AUTH_JWKS_URI: http://servicio-auth:8083/.well-known/jwks.json
     ports: ["8080:8080"]
-    depends_on: [servicio-socios, servicio-creditos]
+    depends_on: [servicio-auth, servicio-socios, servicio-creditos]
 
 volumes:
   mysql-data:

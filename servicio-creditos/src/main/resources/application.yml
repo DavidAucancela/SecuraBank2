@@ -13,6 +13,15 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  # Tokens de servicio-auth: firma con la clave publicada en su JWKS, emisor y audiencia.
+  # Con jwk-set-uri definido, issuer-uri solo se valida (no se consulta por red).
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8083/.well-known/jwks.json}
+          issuer-uri: ${AUTH_EMISOR:http://servicio-auth:8083}
+          audiences: securabank-api
 management:
   endpoints:
     web:
@@ -21,6 +30,11 @@ management:
 servicios:
   socios-url: ${SOCIOS_URL:http://localhost:8081}
   timeout-ms: 3000
+  # Las llamadas a socios van con un token de sistema (client credentials), también las del reconciliador
+  auth:
+    token-uri: ${AUTH_TOKEN_URI:http://localhost:8083/oauth2/token}
+    cliente-id: ${CREDITOS_CLIENT_ID:servicio-creditos}
+    secreto: ${CREDITOS_CLIENT_SECRET:}
 
 # Reglas de aprobación: se ajustan sin recompilar (variables de entorno o perfil).
 creditos:

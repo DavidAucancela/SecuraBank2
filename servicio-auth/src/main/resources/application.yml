@@ -1,0 +1,51 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: servicio-auth
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/auth_db
+    username: ${DB_USER:auth}
+    password: ${DB_PASSWORD:auth}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+auth:
+  # iss y aud de los tokens: los servicios validan ambos
+  emisor: ${AUTH_EMISOR:http://servicio-auth:8083}
+  audiencia: securabank-api
+  acceso-ttl: ${AUTH_ACCESO_TTL:10m}
+  # Duración máxima de una sesión (un turno de trabajo); la renovación no la extiende
+  sesion-ttl: ${AUTH_SESION_TTL:8h}
+  sistema-ttl: 5m
+  # Dos pestañas pueden renovar a la vez con la misma cookie: dentro de este margen no se trata como robo
+  gracia-renovacion: 15s
+  # Clave RSA privada en PEM (PKCS#8). Vacía: se genera una al arrancar y los tokens de acceso vigentes
+  # dejan de valer al reiniciar (las sesiones siguen: el frontend renueva).
+  clave-privada: ${AUTH_CLAVE_PRIVADA:}
+  cookie:
+    nombre: sb_sesion
+    ruta: /api/auth
+    segura: ${AUTH_COOKIE_SEGURA:true}
+  bloqueo:
+    intentos: 5
+    duracion: 15m
+  # Se crea solo si no hay ningún usuario. Debe cambiar la contraseña en el primer ingreso.
+  admin:
+    usuario: ${ADMIN_USUARIO:admin}
+    nombre: Administrador
+    contrasena-inicial: ${ADMIN_CONTRASENA_INICIAL:}
+  # Clientes de servicio (client credentials). Sin secreto, el cliente queda deshabilitado.
+  clientes:
+    - id: ${CREDITOS_CLIENT_ID:servicio-creditos}
+      secreto: ${CREDITOS_CLIENT_SECRET:}
+      roles: [SISTEMA]
