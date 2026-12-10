@@ -28,10 +28,11 @@ import java.util.UUID;
  *
  * Las excepciones de autenticación no deshacen la transacción: el contador de intentos, el bloqueo,
  * la revocación de una sesión reutilizada y la bitácora tienen que quedar guardados aunque se responda error.
+ * (CampoInvalidoException incluida: un fallo en la contraseña actual al cambiarla también cuenta como intento.)
  */
 @Service
 @Transactional(noRollbackFor = {CredencialesInvalidasException.class, CuentaBloqueadaException.class,
-        SesionInvalidaException.class})
+        SesionInvalidaException.class, CampoInvalidoException.class})
 public class AutenticacionService {
 
     private final UsuarioRepository usuarios;
@@ -129,13 +130,30 @@ public class AutenticacionService {
         });
     }
 
-    /** Cambia la contraseña, cierra las demás sesiones del usuario y abre una nueva con todos sus roles. */
+    /**
+     * Cambia la contraseña, cierra las demás sesiones del usuario y abre una nueva con todos sus roles.
+     * Equivocarse en la contraseña actual cuenta como intento fallido: con una sesión robada no se puede
+     * probar contraseñas sin límite. Al llegar al máximo, la cuenta se bloquea y se cierran todas sus sesiones.
+     */
     public Sesion cambiarContrasena(Long usuarioId, String actual, String nueva, ClienteHttp cliente) {
         Instant ahora = clock.instant();
         Usuario u = usuarios.buscarParaModificar(usuarioId).filter(Usuario::isActivo)
                 .orElseThrow(SesionInvalidaException::new);
+        if (u.bloqueado(ahora)) throw new CuentaBloqueadaException(u.minutosDeBloqueo(ahora));
         if (!encoder.matches(actual, u.getContrasenaHash())) {
-            throw new CampoInvalidoException("actual", "La contraseña actual no es correcta");
+            int maximo = props.bloqueo().intentos();
+            if (u.registrarFallo(ahora, maximo, props.bloqueo().duracion())) {
+                tokens.revocarDeUsuario(u.getId(), ahora);
+                accesos.registrar(TipoEvento.CUENTA_BLOQUEADA, u.getUsuario(), null, cliente.ip(),
+                        maximo + " intentos fallidos al cambiar la contraseña; se cerraron sus sesiones");
+                throw new CuentaBloqueadaException(u.minutosDeBloqueo(ahora));
+            }
+            int quedan = maximo - u.getIntentosFallidos();
+            accesos.registrar(TipoEvento.CAMBIO_CONTRASENA_FALLIDO, u.getUsuario(), null, cliente.ip(),
+                    "Contraseña actual incorrecta (intento " + u.getIntentosFallidos() + ")");
+            throw new CampoInvalidoException("actual", "La contraseña actual no es correcta. "
+                    + (quedan == 1 ? "Le queda 1 intento" : "Le quedan " + quedan + " intentos")
+                    + " antes de que la cuenta se bloquee");
         }
         politica.validar(nueva, u.getUsuario(), "nueva");
         if (encoder.matches(nueva, u.getContrasenaHash())) {
@@ -158,7 +176,7 @@ public class AutenticacionService {
         azar.nextBytes(bytes);
         String valor = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         tokens.save(new SesionToken(u.getId(), familia, hash(valor), ahora, expira, cliente.ip(), cliente.agente()));
-        return new Sesion(emisor.acceso(u), valor, expira, UsuarioSesion.de(u));
+        return new Sesion(emisor.acceso(u, familia), valor, expira, UsuarioSesion.de(u));
     }
 
     static String normalizar(String usuario) {

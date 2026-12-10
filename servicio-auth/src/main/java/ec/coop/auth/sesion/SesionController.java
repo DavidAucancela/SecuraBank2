@@ -2,8 +2,10 @@ package ec.coop.auth.sesion;
 
 import ec.coop.auth.common.ClienteHttp;
 import ec.coop.auth.common.SesionInvalidaException;
+import ec.coop.auth.usuario.PoliticaContrasena;
 import ec.coop.auth.sesion.dto.CambioContrasenaRequest;
 import ec.coop.auth.sesion.dto.LoginRequest;
+import ec.coop.auth.sesion.dto.SesionAbiertaResponse;
 import ec.coop.auth.sesion.dto.SesionResponse;
 import ec.coop.auth.sesion.dto.UsuarioSesion;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +20,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -27,6 +32,8 @@ public class SesionController {
     static final String CABECERA_AJAX = "X-Requested-With";
 
     private final AutenticacionService service;
+    private final SesionesAbiertas sesiones;
+    private final PoliticaContrasena politica;
     private final CookieSesion cookie;
 
     @PostMapping("/login")
@@ -63,6 +70,30 @@ public class SesionController {
                                                             @Valid @RequestBody CambioContrasenaRequest req,
                                                             HttpServletRequest http) {
         return conSesion(service.cambiarContrasena(uid(jwt), req.actual(), req.nueva(), ClienteHttp.de(http)));
+    }
+
+    /** Parámetros de la política de contraseña, para que el frontend avise mientras se escribe. */
+    @GetMapping("/politica-contrasena")
+    public PoliticaContrasena.Descripcion politica() {
+        return politica.descripcion();
+    }
+
+    /** Sesiones abiertas del usuario en todos sus equipos; la de este equipo primero. */
+    @GetMapping("/sesiones")
+    public List<SesionAbiertaResponse> sesiones(@AuthenticationPrincipal Jwt jwt) {
+        return sesiones.listar(uid(jwt), jwt.getClaimAsString("sid"));
+    }
+
+    @DeleteMapping("/sesiones/{id}")
+    public ResponseEntity<Void> cerrarSesion(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, HttpServletRequest http) {
+        sesiones.cerrar(uid(jwt), jwt.getClaimAsString("sid"), id, ClienteHttp.de(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Cierra todas las sesiones del usuario salvo la de este equipo. */
+    @DeleteMapping("/sesiones")
+    public Map<String, Integer> cerrarOtras(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http) {
+        return Map.of("cerradas", sesiones.cerrarOtras(uid(jwt), jwt.getClaimAsString("sid"), ClienteHttp.de(http)));
     }
 
     private ResponseEntity<SesionResponse> conSesion(Sesion sesion) {

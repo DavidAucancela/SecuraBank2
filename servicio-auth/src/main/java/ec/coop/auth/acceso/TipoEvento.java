@@ -9,6 +9,7 @@ public enum TipoEvento {
     /** Se presentó un token de renovación ya usado: posible robo, se revocó la sesión. */
     SESION_REUTILIZADA,
     CONTRASENA_CAMBIADA,
+    CAMBIO_CONTRASENA_FALLIDO,
     CONTRASENA_RESTABLECIDA,
     USUARIO_CREADO,
     USUARIO_ACTUALIZADO,

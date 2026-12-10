@@ -45,7 +45,8 @@ public class SecurityConfig {
                         .requestMatchers("/.well-known/jwks.json", "/error", "/actuator/health/**", "/actuator/info",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Accesibles también con la contraseña temporal (token sin roles)
-                        .requestMatchers("/api/auth/yo", "/api/auth/contrasena").authenticated()
+                        .requestMatchers("/api/auth/yo", "/api/auth/contrasena", "/api/auth/politica-contrasena",
+                                "/api/auth/sesiones", "/api/auth/sesiones/**").authenticated()
                         .requestMatchers("/api/usuarios/**", "/api/accesos/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o
