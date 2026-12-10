@@ -22,7 +22,7 @@ fijar() { local servicio=$1; shift; railway variable set --service "$servicio" -
 secreto() { local servicio=$1 clave=$2; grep "^$clave=" railway/.secretos | cut -d= -f2- | railway variable set "$clave" --stdin --service "$servicio" --skip-deploys >/dev/null; }
 subir() { echo "→ subiendo $1"; case "$1" in
     mysql) railway up railway/mysql --path-as-root --service mysql --ci ;;
-    gateway) railway up . --service gateway --ci ;;   # contexto: la raíz (necesita frontend/ y gateway/)
+    gateway) railway up --service gateway --ci ;;   # contexto: la raíz (necesita frontend/ y gateway/)
     *) railway up "$1" --path-as-root --service "$1" --ci ;;
   esac; }
 
@@ -37,7 +37,9 @@ echo "→ creando servicios"
 for s in "${SERVICIOS[@]}"; do railway add --service "$s" >/dev/null 2>&1 || echo "  (ya existía: $s)"; done
 
 echo "→ MySQL (volumen y secretos)"
-railway volume add --mount-path /var/lib/mysql --service mysql >/dev/null 2>&1 || echo "  (volumen ya existía)"
+# Sin volumen los datos se perderían en cada reinicio. El CLI exige tener el servicio enlazado para crearlo.
+railway service link mysql >/dev/null
+railway volume add --mount-path /var/lib/mysql >/dev/null || { echo "No se pudo crear el volumen de MySQL (¿ya existe?). Revíselo antes de seguir."; exit 1; }
 for k in MYSQL_ROOT_PASSWORD AUTH_DB_PASSWORD COOP_DB_PASSWORD; do secreto mysql $k; done
 
 echo "→ servicio-auth"
@@ -63,7 +65,7 @@ fijar gateway AUTH_URL='http://${{servicio-auth.RAILWAY_PRIVATE_DOMAIN}}:8083' A
   SOCIOS_URL='http://${{servicio-socios.RAILWAY_PRIVATE_DOMAIN}}:8081' \
   CREDITOS_URL='http://${{servicio-creditos.RAILWAY_PRIVATE_DOMAIN}}:8082' \
   RAILWAY_DOCKERFILE_PATH=railway/gateway-web.Dockerfile JAVA_OPTS="$JVM_GATEWAY" \
-  GATEWAY_SALTOS_PROXY=1 LOGIN_MAXIMO_POR_MINUTO=30
+  GATEWAY_SALTOS_PROXY=2 LOGIN_MAXIMO_POR_MINUTO=30
 
 for s in "${SERVICIOS[@]}"; do subir "$s"; done
 

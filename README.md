@@ -70,7 +70,8 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 8. **Fase 7 – Sistema de diseño ✅**: tokens en tres capas, tema claro/oscuro, componentes propios sobre Angular CDK, layout con menú lateral y pantallas migradas.
 9. **Fase 8 – Autenticación (backend) ✅**: `servicio-auth` con JWT RS256 y JWKS, sesiones renovables con rotación, bloqueo por intentos, roles y permisos por endpoint en el gateway y los servicios, token de sistema entre servicios.
 10. **Fase 9 – Autenticación (frontend) ✅**: ingreso, cambio de contraseña con medidor, renovación transparente de la sesión, cierre por inactividad, guardas por rol, administración de usuarios y bitácora de accesos.
-11. **Fase 10 – Auditoría y cuatro ojos**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
+11. **Fase 10 – Auditoría y cuatro ojos ✅**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
+    **Modo invitado ✅** (solo lectura con datos de prueba) y **despliegue en Railway ✅** con consumo bajo: ver más abajo.
 12. **Fase 11 – Rediseño de pantallas**: inicio con indicadores, ficha 360 del socio, solicitud por pasos, bandeja de pagos pendientes, búsqueda global.
 13. **Fase 12 – Calidad del frontend**: e2e con Playwright por rol, auditoría de accesibilidad y CI en GitHub Actions.
 
@@ -106,6 +107,41 @@ el navegador ve un solo origen, sin CORS, y la cookie de sesión funciona.
 Primer ingreso en http://localhost:4200: usuario `admin` con la contraseña `ADMIN_CONTRASENA_INICIAL` de `.env`.
 Es temporal: el sistema exige cambiarla antes de dejar hacer cualquier otra cosa. Después, desde
 *Administración › Usuarios* se crean los asesores; cada uno recibe una contraseña temporal que se muestra una sola vez.
+
+## Despliegue en Railway (consumo bajo)
+
+Cinco servicios en un proyecto de Railway: **MySQL** (con volumen), `servicio-auth`, `servicio-socios`, `servicio-creditos` y el
+**gateway, que además sirve el frontend** (un servicio menos que pagar). Solo el gateway tiene dominio público; los demás hablan por
+la red privada (`*.railway.internal`). Todo está en `railway/` y se reproduce con el CLI (`railway login` antes):
+
+```bash
+bash railway/desplegar.sh              # primera vez: proyecto, servicios, volumen, variables y subida de los cinco
+bash railway/desplegar.sh solo-subir gateway     # redespliegue de uno o varios servicios
+python3 railway/sembrar_demo.py https://<dominio>   # datos de prueba (idempotente)
+```
+
+- **Secretos**: `railway/generar-secretos.sh` los crea en `railway/.secretos` y `railway/.clave-jwt.pem` (ignorados por git y por
+  la subida; modo 600) y el script los pasa por entrada estándar, sin mostrarlos. Incluyen la clave RSA fija de los tokens
+  (`AUTH_CLAVE_PRIVADA`), así que un reinicio no cierra las sesiones. Las contraseñas del administrador y de las cuentas demo
+  quedan en `railway/.demo-usuarios`.
+- **Datos de prueba**: `AUTH_INVITADO=true` activa el botón de invitado y `REGLA_ANTIGUEDAD_MESES=0` deja aprobar socios recién
+  creados. El sembrador crea 8 socios con cuenta, 3 créditos desembolsados (con pagos), 1 aprobado, 2 por aprobar (uno de
+  ellos solicitado por el supervisor demo, para ver el «cuatro ojos») y 1 rechazado, con dos asesores demo.
+  **No active el invitado ni siembre en un entorno con datos reales.**
+- **Bajo consumo**: imágenes `jre-alpine`, GC serial, hilos y pool de conexiones pequeños, heap de 96 MB (72 MB el gateway) y
+  `performance_schema` apagado en MySQL (139 MB en lugar de ~500 MB). Medido con el flujo completo: ~1,4 GB de RAM entre los cinco
+  servicios en Railway, casi todo metadatos de clases de Spring Boot (un JVM por servicio); bajarlo más exige fusionar servicios.
+  Con tarifas de lista, 1,4 GB las 24 h son del orden de 14 USD al mes; confirme el costo real en el panel de Railway.
+  Para pagar solo cuando se usa, active *Settings › Serverless* (reposo tras unos minutos sin tráfico) en cada servicio: el primer
+  acceso tras el reposo tarda unos 30–40 s mientras arrancan los JVM.
+- **IP real detrás del proxy**: Railway antepone dos saltos, así que `GATEWAY_SALTOS_PROXY=2`; sin eso el límite de ingresos sería
+  uno solo para todos los visitantes y la bitácora registraría la IP de Railway (pasó en la primera prueba). Se verificó que lo
+  que escriba el cliente en `X-Forwarded-For` se ignora.
+- **Imagen del gateway** (`railway/gateway-web.Dockerfile`): compila el frontend con Node, lo copia a `static/` del gateway y
+  `FallbackSpa` devuelve `index.html` en las rutas de la aplicación (`/socios/3`), de modo que API y frontend comparten origen y la
+  cookie de sesión (`SameSite=Strict`, `Secure`) funciona sin CORS.
+- **MySQL**: `railway/mysql/` crea los tres esquemas y sus usuarios con contraseñas de variables de entorno, solo la primera vez
+  (volumen vacío). Es un solo servidor con tres esquemas (ver «Antes de producción»).
 
 ## Frontend: sistema de diseño
 
@@ -298,9 +334,9 @@ Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la
 - **Rotación de la clave de firma**: hoy hay una sola clave. Para rotar sin cortar sesiones, publicar dos en el JWKS
   (la nueva firma, la anterior solo valida) durante al menos 10 min.
 - **Límite de ingresos por IP en memoria**: con varias instancias del gateway cada una cuenta aparte (usar Redis con
-  `RequestRateLimiter`). Detrás de un balanceador, la IP de conexión es la del balanceador: configurar
-  `GATEWAY_PROXIES_CONFIABLES` con su dirección y que los servicios tomen la última IP no confiable de
-  `X-Forwarded-For` (hoy toman la última, que es la de quien se conecta al gateway).
+  `RequestRateLimiter`). Detrás de un proxy (Railway) la conexión es la del proxy: `GATEWAY_SALTOS_PROXY=1` hace que el
+  gateway tome la IP real de `X-Forwarded-For` (la que agregó el proxy) para el límite y la bitácora. Con otra cantidad de
+  proxies en cadena hay que ajustar ese número; en conexión directa debe quedar en 0 (la cabecera sería falsificable).
 - **Retención de la bitácora**: `evento_acceso` crece sin límite (los tokens vencidos ya se borran cada noche).
   Definir cuánto tiempo se conserva y archivar lo anterior; con varias instancias, la limpieza nocturna corre en
   todas (es idempotente).
@@ -318,12 +354,14 @@ Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la
 
 ### Antes de producción
 - Secretos de `.env` y credenciales de MySQL (`root/root`, `coop/coop`, `auth/auth`) en un gestor de secretos.
-- **Clave de firma fija** (`AUTH_CLAVE_PRIVADA`); sin ella se genera una al arrancar y cada reinicio invalida los tokens de acceso.
-- **HTTPS** de punta a punta: la cookie de sesión es `Secure` (en desarrollo funciona porque `localhost` cuenta como seguro).
+- **Clave de firma fija** (`AUTH_CLAVE_PRIVADA`); sin ella se genera una al arrancar y cada reinicio invalida los tokens de acceso
+  (el despliegue en Railway ya la fija).
+- **HTTPS** de punta a punta: la cookie de sesión es `Secure` (en desarrollo funciona porque `localhost` cuenta como seguro; en
+  Railway lo da el dominio público). Entre servicios, la red privada de Railway va sin TLS.
 - No publicar el puerto 3306 de MySQL.
 - Una base de datos por servicio (decisión 6), no varios esquemas en el mismo servidor; y un usuario de MySQL por servicio
   (hoy socios y créditos comparten `coop`).
 - Deshabilitar Swagger (`springdoc.api-docs.enabled=false`) o dejarlo solo en la red interna.
 - `ALLOWED_ORIGINS` del gateway con el dominio real del frontend.
-- Servir el frontend y la API bajo el mismo dominio con un proxy inverso (nginx o el propio gateway):
-  el proxy de `ng serve` es solo de desarrollo y la cookie de sesión exige mismo origen.
+- Servir el frontend y la API bajo el mismo dominio: resuelto en el despliegue, donde el gateway sirve el frontend; el proxy de
+  `ng serve` es solo de desarrollo.
