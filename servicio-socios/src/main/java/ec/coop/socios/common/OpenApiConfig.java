@@ -1,7 +1,10 @@
 package ec.coop.socios.common;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +23,10 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info().title("Servicio de socios y cuentas").version("v1")
                         .description("Socios, cuentas de ahorro y movimientos idempotentes por transaccionId. Los errores siguen RFC 9457 (ProblemDetail)."))
-                .servers(List.of(new Server().url("/")));
+                .servers(List.of(new Server().url("/")))
+                // "Authorize" acepta el token de acceso de POST /api/auth/login
+                .components(new Components().addSecuritySchemes("bearer",
+                        new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList("bearer"));
     }
 }

@@ -3,33 +3,39 @@
 ## Arquitectura
 
 ```
-                ┌──────────────────────┐
-                │  frontend (Angular)  │  :4200
-                └─────────┬────────────┘
-                          │ HTTP/REST
-          ┌───────────────┴───────────────┐
-          ▼                               ▼
-┌─────────────────────┐   REST   ┌─────────────────────┐
-│  servicio-socios    │◄─────────│  servicio-creditos  │
-│  Spring Boot :8081  │          │  Spring Boot :8082  │
-└─────────┬───────────┘          └─────────┬───────────┘
-          ▼                                ▼
-   MySQL: socios_db                 MySQL: creditos_db
+                    ┌──────────────────────┐
+                    │  frontend (Angular)  │  :4200
+                    └──────────┬───────────┘
+                               │ HTTP/REST + JWT
+                    ┌──────────▼───────────┐
+                    │  gateway  :8080      │  valida el JWT, límite de ingresos por IP
+                    └──┬────────┬───────┬──┘
+           ┌───────────┘        │       └────────────┐
+           ▼                    ▼                    ▼
+┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐
+│  servicio-auth     │ │  servicio-socios   │ │  servicio-creditos │
+│  :8083 (JWT, JWKS) │ │  :8081             │◄│  :8082             │
+└─────────┬──────────┘ └─────────┬──────────┘ └─────────┬──────────┘
+          ▼                      ▼   token SISTEMA      ▼
+     MySQL: auth_db        MySQL: socios_db       MySQL: creditos_db
 ```
 
 - Cada microservicio tiene **su propia base de datos** (no comparten tablas).
-- Créditos consulta a Socios por REST (validar socio activo, saldo de ahorro, desembolso).
+- Créditos consulta a Socios por REST (validar socio activo, saldo de ahorro, desembolso) con un token de sistema.
+- Solo el gateway se publica en el host; los servicios validan además cada token por su cuenta.
 - Todo se levanta con `docker compose up`.
 
 ## Estructura
 
 ```
 SecuraBank2/
+├── servicio-auth/        # Usuarios, sesiones y emisión de JWT
 ├── servicio-socios/      # Java 21 + Spring Boot 4 + MySQL
 ├── servicio-creditos/    # Java 21 + Spring Boot 4 + MySQL
 ├── gateway/              # Spring Cloud Gateway :8080
 ├── frontend/             # Angular 22
-├── docker/mysql/         # scripts init (crea socios_db y creditos_db)
+├── docker/mysql/         # esquemas y usuarios de MySQL (idempotente)
+├── .env.example          # secretos de desarrollo: copiar a .env
 └── docker-compose.yml
 ```
 
@@ -62,9 +68,9 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 6. **Fase 5 – Frontend ✅**: Angular con módulos socios, cuentas, créditos (simulación, decisión del asesor, desembolso y pagos idempotentes).
 7. **Fase 6 – Calidad ✅**: errores ProblemDetail en todas las capas (incluido el gateway), Swagger/OpenAPI unificado, tests de controlador e integración con Testcontainers, Flyway.
 8. **Fase 7 – Sistema de diseño ✅**: tokens en tres capas, tema claro/oscuro, componentes propios sobre Angular CDK, layout con menú lateral y pantallas migradas.
-9. **Fase 8 – Autenticación (backend)**: `servicio-auth` con JWT, roles y permisos por endpoint en el gateway y los servicios.
-10. **Fase 9 – Auditoría y cuatro ojos**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
-11. **Fase 10 – Autenticación (frontend)**: login, cambio de contraseña, renovación de sesión, guardas por rol, administración de usuarios.
+9. **Fase 8 – Autenticación (backend) ✅**: `servicio-auth` con JWT RS256 y JWKS, sesiones renovables con rotación, bloqueo por intentos, roles y permisos por endpoint en el gateway y los servicios, token de sistema entre servicios.
+10. **Fase 9 – Autenticación (frontend)**: login, cambio de contraseña, renovación de sesión, guardas por rol, administración de usuarios.
+11. **Fase 10 – Auditoría y cuatro ojos**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
 12. **Fase 11 – Rediseño de pantallas**: inicio con indicadores, ficha 360 del socio, solicitud por pasos, bandeja de pagos pendientes, búsqueda global.
 13. **Fase 12 – Calidad del frontend**: e2e con Playwright por rol, auditoría de accesibilidad y CI en GitHub Actions.
 
@@ -79,22 +85,26 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 5. **Autenticación** con un servicio propio (`servicio-auth`) que emite JWT firmados (RS256, claves publicadas en JWKS).
    Roles: **ASESOR** (operación diaria), **ADMIN** (todo lo del asesor, más usuarios, inactivar socios y cerrar cuentas)
    y **SISTEMA** (llamadas entre servicios). No hay rol de cajero. Quien solicita un crédito no puede aprobarlo.
-6. **Un contenedor MySQL con dos esquemas**, para simplificar. En producción cada servicio tendría su propia base de datos.
+6. **Un contenedor MySQL con un esquema por servicio**, para simplificar. En producción cada servicio tendría su propia base de datos.
 7. **Java 21, Spring Boot 4 y Angular 22.**
-8. **Spring Cloud Gateway** (:8080): enruta y centraliza el CORS. El frontend solo habla con el gateway.
+8. **Spring Cloud Gateway** (:8080): enruta, centraliza el CORS y exige un JWT válido en `/api`. El frontend solo habla con el gateway.
 
 Tests prioritarios: cálculo de amortización y reglas de aprobación.
 
 ## Cómo levantar
 
 ```bash
+cp .env.example .env                       # una vez: secretos de desarrollo (no se versiona)
 docker compose up -d --build
 curl localhost:8080/actuator/health        # gateway
 cd frontend && npx ng serve                # http://localhost:4200
 ```
 
 En desarrollo, `ng serve` reenvía `/api`, `/swagger-ui` y `/v3` al gateway (`frontend/proxy.conf.json`):
-el navegador ve un solo origen, sin CORS. Así lo necesitará la cookie de sesión de la Fase 8.
+el navegador ve un solo origen, sin CORS, y la cookie de sesión funciona.
+
+Primer ingreso: usuario `admin` con la contraseña `ADMIN_CONTRASENA_INICIAL` de `.env`. Es temporal: el sistema
+exige cambiarla antes de dejar hacer cualquier otra cosa.
 
 ## Frontend: sistema de diseño
 
@@ -110,10 +120,59 @@ el navegador ve un solo origen, sin CORS. Así lo necesitará la cookie de sesi�
   avisos en regiones `aria-live`, diálogos con título asociado y retorno del foco, `prefers-reduced-motion`.
 - Tipografía Inter servida desde el propio bundle (`@fontsource-variable/inter`), sin CDN.
 
+## Autenticación y permisos
+
+**Ingreso.** `POST /api/auth/login` devuelve un **token de acceso** (JWT firmado RS256, 10 min) en el cuerpo y deja
+el **token de renovación** en una cookie `httpOnly; Secure; SameSite=Strict; Path=/api/auth`, que JavaScript no puede leer.
+El frontend guarda el de acceso solo en memoria y lo envía como `Authorization: Bearer`.
+
+| Endpoint | Para qué |
+|---|---|
+| `POST /api/auth/login` | Ingresar. 401 genérico si el usuario no existe o la contraseña falla; 423 con `minutos` si está bloqueado |
+| `POST /api/auth/refresh` | Nuevo token de acceso. Rota la cookie; exige `X-Requested-With` |
+| `POST /api/auth/logout` | Cierra la sesión (revoca la cookie); exige `X-Requested-With` |
+| `GET /api/auth/yo` | Usuario actual |
+| `PUT /api/auth/contrasena` | Cambiar la contraseña; cierra las demás sesiones y devuelve una nueva. Equivocarse en la actual cuenta como intento fallido |
+| `GET /api/auth/politica-contrasena` | Parámetros de la política (mínimo, caracteres distintos, palabras previsibles) para avisar al escribir |
+| `GET /api/auth/sesiones` | Sesiones abiertas del usuario en todos sus equipos (la actual, marcada) |
+| `DELETE /api/auth/sesiones/{id}` · `DELETE /api/auth/sesiones` | Cerrar una sesión de otro equipo · cerrar todas menos la actual |
+| `/api/usuarios`, `/api/accesos` | Administración de usuarios y bitácora de accesos (solo ADMIN) |
+
+**Sesión.** Dura como máximo 8 h (un turno); renovar no la extiende. Cada renovación entrega una cookie nueva y la
+anterior queda usada: si alguien presenta una ya usada (pasados 15 s de margen para pestañas simultáneas), se asume
+robo y se cierra toda la sesión. Cambiar la contraseña, restablecerla o inactivar al usuario cierra sus sesiones.
+El token de acceso lleva la sesión en el claim `sid`, para distinguir «este equipo» en la lista de sesiones abiertas.
+Cada noche se borran los tokens de sesiones vencidas hace más de una semana (`auth.limpieza-cron`).
+
+**Contraseñas.** Argon2id. Mínimo 12 caracteres, sin el nombre de usuario ni palabras previsibles, sin caducidad
+periódica (NIST SP 800-63B). Las que asigna un administrador son temporales: con ellas el token no lleva roles y
+solo sirve para cambiarla. Tras 5 fallos seguidos (al ingresar o al escribir mal la contraseña actual en un cambio)
+la cuenta se bloquea 15 minutos y se cierran sus sesiones (un ADMIN puede desbloquearla);
+el gateway además limita a 10 intentos de ingreso por minuto por IP (429).
+
+**Roles y permisos.** Cada servicio valida el token (firma por JWKS, emisor, audiencia, vigencia) y aplica `@PreAuthorize`:
+
+| Operación | ASESOR | ADMIN | SISTEMA |
+|---|:-:|:-:|:-:|
+| Consultar socios, cuentas, movimientos, créditos, productos | ✓ | ✓ | ✓ |
+| Registrar y editar socios, abrir cuentas, depósitos y retiros | ✓ | ✓ | |
+| Simular, solicitar, aprobar, rechazar, desembolsar, cobrar cuotas | ✓ | ✓ | |
+| Inactivar o reactivar socios, cerrar cuentas | | ✓ | |
+| Usuarios, desbloqueos, bitácora de accesos | | ✓ | |
+| Movimientos de desembolso y pago de crédito, reversos | | | ✓ |
+
+**Entre servicios.** Créditos pide a `servicio-auth` un token con rol SISTEMA (client credentials, `POST /oauth2/token`
+con HTTP Basic) y lo reutiliza hasta que está por vencer. Socios solo acepta desembolsos, pagos y reversos con ese rol,
+así que un asesor no puede saltarse la saga registrándolos a mano. El JWKS y `/oauth2/token` no pasan por el gateway.
+
+Con la sesión del frontend o con un token en Swagger, el usuario se identifica en cada servicio por el claim `sub`
+(se usará para la auditoría de la Fase 10).
+
 ## Documentación de la API
 
-Swagger UI unificado en http://localhost:8080/swagger-ui.html (selector socios / créditos).
-Cada servicio expone además `/v3/api-docs` y `/swagger-ui.html` en su propio puerto.
+Swagger UI unificado en http://localhost:8080/swagger-ui.html (selector auth / socios / créditos).
+Para probar: `POST /api/auth/login` desde la sección auth y pegar el `accessToken` en **Authorize**.
+El gateway solo reenvía `/docs/<servicio>/v3/api-docs`; los puertos de los servicios no se publican en el host.
 
 ## Errores
 
@@ -121,11 +180,14 @@ Todas las respuestas de error siguen RFC 9457 (`application/problem+json`): `tit
 y, en validaciones, `errores` por campo. Los errores inesperados devuelven 500 genérico (el detalle queda en el log).
 Si un servicio no responde, el gateway devuelve **503** (no conecta) o **504** (tiempo agotado tras 5 s, configurable con
 `GATEWAY_RESPONSE_TIMEOUT`: resultado incierto, reintentar con el mismo `transaccionId`).
+Seguridad: **401** sin token o con uno inválido (`WWW-Authenticate: Bearer`), **403** sin permiso para la operación,
+**423** cuenta bloqueada, **429** demasiados ingresos desde la misma IP (`Retry-After`).
 
 ## Tests
 
 ```bash
 # Backend (requiere Docker: los tests de integración levantan MySQL con Testcontainers)
+cd servicio-auth && ./mvnw test
 cd servicio-socios && ./mvnw test
 cd servicio-creditos && ./mvnw test
 cd gateway && ./mvnw test
@@ -158,20 +220,34 @@ y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempo
 
 ## Pendientes
 
-Actualizados al cerrar la Fase 7; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
+Actualizados al cerrar la Fase 8; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
 
 ### Funcionalidad
-- **Autenticación** (decisión 5, Fases 8 y 10): hoy la API y el frontend son abiertos.
-  Aprobar, rechazar y desembolsar deberían exigir un rol y quedar registrado quién lo hizo (Fase 9).
+- **Frontend sin ingreso** (Fase 9): desde esta fase la API exige token y el frontend aún no tiene login,
+  así que todas sus pantallas reciben 401. Conviene fusionar las Fases 8 y 9 juntas.
+- **Quién hizo cada operación** (Fase 10): los servicios ya conocen al usuario (`sub` del token) pero no lo guardan;
+  falta registrar quién solicitó, aprobó y desembolsó, y que quien solicita no pueda aprobar.
 - **Reconciliador con varias instancias**: si se escala `servicio-creditos`, cada réplica ejecuta el reconciliador.
   Es seguro por la idempotencia, pero duplica trabajo; usar un bloqueo distribuido (ShedLock sobre MySQL).
 - **Pagos PENDIENTES en el frontend** (Fase 11): se muestran, pero no hay una vista para que el asesor vea todos los pagos
   atascados ni para reintentarlos manualmente.
 - **Pantalla de inicio** (Fase 11): la app abre en la lista de socios; falta un inicio con indicadores y la bandeja del asesor.
-- **Tablas anchas en móvil**: movimientos, cuotas y créditos se desplazan en horizontal por debajo de 600 px.
-  Funciona, pero en Fase 11 conviene mostrarlas como tarjetas apiladas en pantallas pequeñas.
+- **Tablas anchas en móvil** (Fase 11): movimientos, cuotas y créditos se desplazan en horizontal por debajo de 600 px.
+- **Segundo factor para ADMIN**: TOTP (RFC 6238) en el ingreso de administradores.
 
-### Calidad y operación
+### Seguridad y operación
+- **Revocación inmediata**: un token de acceso sigue valiendo hasta 10 min después de cerrar sesión o inactivar
+  al usuario (los servicios no consultan a `servicio-auth`). Si hiciera falta, lista de `jti` revocados o vigencia menor.
+- **Rotación de la clave de firma**: hoy hay una sola clave. Para rotar sin cortar sesiones, publicar dos en el JWKS
+  (la nueva firma, la anterior solo valida) durante al menos 10 min.
+- **Límite de ingresos por IP en memoria**: con varias instancias del gateway cada una cuenta aparte (usar Redis con
+  `RequestRateLimiter`). Detrás de un balanceador, la IP de conexión es la del balanceador: configurar
+  `GATEWAY_PROXIES_CONFIABLES` con su dirección y que los servicios tomen la última IP no confiable de
+  `X-Forwarded-For` (hoy toman la última, que es la de quien se conecta al gateway).
+- **Retención de la bitácora**: `evento_acceso` crece sin límite (los tokens vencidos ya se borran cada noche).
+  Definir cuánto tiempo se conserva y archivar lo anterior; con varias instancias, la limpieza nocturna corre en
+  todas (es idempotente).
+- **Contraseñas filtradas**: comparar contra una lista de contraseñas comprometidas (p. ej. Pwned Passwords con k-anonimato).
 - **CI** (Fase 12): no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers),
   `ng test`/`ng build` y el script de contraste en cada PR.
 - **Tests del frontend** (Fase 12): hay tests de lógica y de los componentes base de `ui/` y el layout.
@@ -181,9 +257,13 @@ Actualizados al cerrar la Fase 7; ordenados por prioridad. Entre paréntesis, la
 - **Java 21 local**: los tests requieren JDK 21; sin él, ejecutar Maven en el contenedor `maven:3.9-eclipse-temurin-21`.
 
 ### Antes de producción
-- Credenciales de MySQL (`root/root`, `coop/coop`) en `docker-compose.yml`: moverlas a secretos.
-- Una base de datos por servicio (decisión 6), no dos esquemas en el mismo servidor.
-- Deshabilitar Swagger (`springdoc.api-docs.enabled=false`) o protegerlo detrás de la autenticación.
+- Secretos de `.env` y credenciales de MySQL (`root/root`, `coop/coop`, `auth/auth`) en un gestor de secretos.
+- **Clave de firma fija** (`AUTH_CLAVE_PRIVADA`); sin ella se genera una al arrancar y cada reinicio invalida los tokens de acceso.
+- **HTTPS** de punta a punta: la cookie de sesión es `Secure` (en desarrollo funciona porque `localhost` cuenta como seguro).
+- No publicar el puerto 3306 de MySQL.
+- Una base de datos por servicio (decisión 6), no varios esquemas en el mismo servidor; y un usuario de MySQL por servicio
+  (hoy socios y créditos comparten `coop`).
+- Deshabilitar Swagger (`springdoc.api-docs.enabled=false`) o dejarlo solo en la red interna.
 - `ALLOWED_ORIGINS` del gateway con el dominio real del frontend.
 - Servir el frontend y la API bajo el mismo dominio con un proxy inverso (nginx o el propio gateway):
-  el proxy de `ng serve` es solo de desarrollo y la cookie de sesión de la Fase 8 exige mismo origen.
+  el proxy de `ng serve` es solo de desarrollo y la cookie de sesión exige mismo origen.
