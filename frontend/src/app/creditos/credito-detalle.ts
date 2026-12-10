@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { IconoSvg } from '../ui/icono';
 import { forkJoin, Observable } from 'rxjs';
+import { Sesion } from '../auth/sesion';
 import { CreditosApi } from '../core/api';
 import { ErrorApi, leerError } from '../core/errores';
 import { Credito, EstadoCredito, Pago } from '../core/modelos';
@@ -11,19 +12,12 @@ import { Transaccion } from '../core/transaccion';
 import {
   Alerta, Avisos, Boton, ChipEstado, Confirmacion, Encabezado, ErrorComponent, Esqueleto, Icono, Kpi, MontoPipe, Vacio,
 } from '../ui';
+import { nombreRegla } from './reglas';
 import { TablaAmortizacion } from './tabla-amortizacion';
-
-const REGLAS: Record<string, string> = {
-  SOCIO_ACTIVO: 'Socio activo',
-  CUENTA_VALIDA: 'Cuenta de ahorro válida',
-  ANTIGUEDAD_MINIMA: 'Antigüedad mínima',
-  ENCAJE: 'Encaje en ahorros',
-  CAPACIDAD_PAGO: 'Capacidad de pago',
-};
 
 const fmt = (n: number) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(n);
 
-interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; hecho: boolean; actual: boolean }
+interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; autor: string | null; hecho: boolean; actual: boolean }
 
 @Component({
   imports: [
@@ -46,8 +40,8 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
             <button appBoton acciones variante="peligro-suave" type="button" [cargando]="ocupado() === 'rechazar'" (click)="rechazar(c)">
               <svg [appIcono]="icono.rechazar" size="16"></svg>Rechazar
             </button>
-            <button appBoton acciones type="button" [disabled]="!c.cumpleReglas" [cargando]="ocupado() === 'aprobar'" (click)="aprobar(c)"
-                    [attr.aria-describedby]="!c.cumpleReglas ? 'motivo-no-aprobable' : null">
+            <button appBoton acciones type="button" [disabled]="!c.cumpleReglas || esSolicitante(c)" [cargando]="ocupado() === 'aprobar'" (click)="aprobar(c)"
+                    [attr.aria-describedby]="esSolicitante(c) ? 'motivo-cuatro-ojos' : !c.cumpleReglas ? 'motivo-no-aprobable' : null">
               <svg [appIcono]="icono.aprobar" size="16"></svg>Aprobar
             </button>
             </ng-container>
@@ -74,11 +68,18 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
             <span class="marca" aria-hidden="true">
               @if (p.hecho) { <svg [appIcono]="p.estado === 'RECHAZADO' ? icono.cerrar : icono.confirmar" size="14"></svg> }
             </span>
-            <span class="texto"><b>{{ p.etiqueta }}</b>@if (p.fecha) { <small>{{ p.fecha | date: 'mediumDate' }}</small> }</span>
+            <span class="texto"><b>{{ p.etiqueta }}</b>@if (p.fecha) { <small>{{ p.fecha | date: 'mediumDate' }}</small> }
+              @if (p.hecho && p.autor) { <small>por {{ p.autor }}</small> }</span>
           </li>
         }
       </ol>
 
+      @if (esSolicitante(c)) {
+        <app-alerta tono="info" titulo="Debe aprobarlo otra persona" id="motivo-cuatro-ojos">
+          Usted registró esta solicitud, así que no puede aprobarla (tampoco un administrador): lo hace otra persona
+          autorizada. Sí puede retirarla rechazándola.
+        </app-alerta>
+      }
       @if (!c.cumpleReglas && c.estado === 'SOLICITADO') {
         <app-alerta tono="aviso" titulo="No se puede aprobar" id="motivo-no-aprobable">
           La solicitud no cumple todas las reglas de aprobación. Revisa la evaluación y recházala con un motivo.
@@ -138,7 +139,7 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
         @if (datos.value().pagos.length) {
           <div class="tabla-contenedor">
             <table class="tabla">
-              <thead><tr><th scope="col">Fecha</th><th scope="col" class="num">Cuota</th><th scope="col" class="num">Monto</th><th scope="col">Estado</th><th scope="col">Detalle</th></tr></thead>
+              <thead><tr><th scope="col">Fecha</th><th scope="col" class="num">Cuota</th><th scope="col" class="num">Monto</th><th scope="col">Estado</th><th scope="col">Detalle</th><th scope="col">Registró</th></tr></thead>
               <tbody>
                 @for (p of datos.value().pagos; track p.id) {
                   <tr>
@@ -147,6 +148,7 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
                     <td class="num">{{ p.monto | monto }}</td>
                     <td><app-chip-estado [valor]="p.estado" /></td>
                     <td class="texto-suave">{{ p.detalle || '—' }}</td>
+                    <td class="texto-suave">{{ p.registradoPor || '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -222,8 +224,8 @@ export class CreditoDetalle {
     const orden: EstadoCredito[] = ['SOLICITADO', 'APROBADO', 'DESEMBOLSADO', 'CANCELADO'];
     if (c.estado === 'RECHAZADO') {
       return [
-        { estado: 'SOLICITADO', etiqueta: 'Solicitado', fecha: c.fechaSolicitud, hecho: true, actual: false },
-        { estado: 'RECHAZADO', etiqueta: 'Rechazado', fecha: c.fechaResolucion, hecho: true, actual: true },
+        { estado: 'SOLICITADO', etiqueta: 'Solicitado', fecha: c.fechaSolicitud, autor: c.solicitadoPor, hecho: true, actual: false },
+        { estado: 'RECHAZADO', etiqueta: 'Rechazado', fecha: c.fechaResolucion, autor: c.resueltoPor, hecho: true, actual: true },
       ];
     }
     const i = orden.indexOf(c.estado);
@@ -231,10 +233,20 @@ export class CreditoDetalle {
       SOLICITADO: c.fechaSolicitud, APROBADO: c.fechaResolucion, DESEMBOLSADO: c.fechaDesembolso, CANCELADO: null,
     };
     const etiquetas: Record<string, string> = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', DESEMBOLSADO: 'Desembolsado', CANCELADO: 'Pagado' };
-    return orden.map((e, j) => ({ estado: e, etiqueta: etiquetas[e], fecha: j <= i ? fechas[e] : null, hecho: j <= i, actual: j === i }));
+    const autores: Record<string, string | null> = {
+      SOLICITADO: c.solicitadoPor, APROBADO: c.resueltoPor, DESEMBOLSADO: c.desembolsadoPor, CANCELADO: null,
+    };
+    return orden.map((e, j) => ({ estado: e, etiqueta: etiquetas[e], fecha: j <= i ? fechas[e] : null, autor: autores[e] ?? null, hecho: j <= i, actual: j === i }));
   });
 
-  nombreRegla(r: string) { return REGLAS[r] ?? r; }
+  protected nombreRegla = nombreRegla;
+
+  private usuario = inject(Sesion).usuario;
+
+  /** Cuatro ojos: quien solicitó el crédito no puede aprobarlo (el servidor también lo exige). */
+  esSolicitante(c: Credito) {
+    return c.estado === 'SOLICITADO' && !!c.solicitadoPor && c.solicitadoPor === this.usuario()?.usuario;
+  }
 
   async aprobar(c: Credito) {
     const ok = await this.confirmacion.confirmar({

@@ -39,6 +39,10 @@ public class Pago {
     @Column(length = 255)
     private String detalle;
 
+    /** Quién pidió el cobro; vacío si lo originó el sistema. */
+    @Column(name = "registrado_por", length = 50, updatable = false)
+    private String registradoPor;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
@@ -51,6 +55,7 @@ public class Pago {
         this.transaccionId = transaccionId;
         this.monto = cuota.getTotal();
         this.estado = EstadoPago.PENDIENTE;
+        this.registradoPor = ec.coop.creditos.seguridad.Actor.actual().orElse(null);
         this.creadoEn = ahora;
         this.actualizadoEn = ahora;
     }

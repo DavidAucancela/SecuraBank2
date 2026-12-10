@@ -50,6 +50,8 @@ import {
           <div><dt>Teléfono</dt><dd class="mono">{{ s.telefono || '—' }}</dd></div>
           <div><dt>Fecha de ingreso</dt><dd>{{ s.fechaIngreso | date: 'longDate' }}</dd></div>
           <div><dt>Estado</dt><dd>{{ s.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</dd></div>
+          <div><dt>Registrado por</dt><dd>{{ s.creadoPor || '—' }}</dd></div>
+          @if (s.modificadoPor && s.modificadoPor !== s.creadoPor) { <div><dt>Última modificación</dt><dd>{{ s.modificadoPor }}</dd></div> }
         </dl>
       </section>
 

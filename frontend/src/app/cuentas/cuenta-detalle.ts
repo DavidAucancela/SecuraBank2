@@ -98,7 +98,7 @@ type TipoOperacion = 'depositos' | 'retiros';
         <div class="tabla-contenedor">
           <table class="tabla">
             <thead>
-              <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Descripción</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Saldo</th></tr>
+              <tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Descripción</th><th scope="col">Registró</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Saldo</th></tr>
             </thead>
             @if (movimientos.hasValue()) {
               <tbody>
@@ -112,6 +112,7 @@ type TipoOperacion = 'depositos' | 'retiros';
                       @if (m.reversado) { <app-chip-estado valor="REVERSADO" /> }
                     </td>
                     <td class="texto-suave">{{ m.descripcion || '—' }}</td>
+                    <td class="texto-suave">{{ m.registradoPor || '—' }}</td>
                     <td class="num" [class.positivo]="entra(m)" [class.negativo]="!entra(m)">{{ m.monto | monto: 'signo' : entra(m) }}</td>
                     <td class="num">{{ m.saldoResultante | monto }}</td>
                   </tr>

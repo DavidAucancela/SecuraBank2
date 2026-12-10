@@ -8,9 +8,11 @@ import ec.coop.creditos.common.ReglaNegocioException;
 import ec.coop.creditos.credito.dto.*;
 import ec.coop.creditos.producto.ProductoCredito;
 import ec.coop.creditos.producto.ProductoCreditoRepository;
+import ec.coop.creditos.pago.EstadoPago;
 import ec.coop.creditos.reglas.DatosEvaluacion;
 import ec.coop.creditos.reglas.EvaluadorReglas;
 import ec.coop.creditos.reglas.ResultadoRegla;
+import ec.coop.creditos.seguridad.Actor;
 import ec.coop.creditos.socios.SociosClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,7 +24,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +39,7 @@ public class CreditoService {
     private final SociosClient socios;
     private final Clock clock;
     private final ec.coop.creditos.pago.CuotaRepository cuotas;
+    private final ec.coop.creditos.pago.PagoRepository pagos;
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
     @Transactional(readOnly = true)
@@ -62,8 +67,43 @@ public class CreditoService {
         c.setMetodo(req.metodo());
         c.setCuotaMaxima(t.cuotaMaxima());
         c.setFechaSolicitud(Instant.now(clock));
+        c.setSolicitadoPor(Actor.actual().orElse(null));
         c.registrarEvaluacion(evaluar(c));
         return CreditoResponse.de(creditos.save(c));
+    }
+
+    /**
+     * Evaluación previa (dry-run): corre las reglas con los datos actuales del socio y la cuenta, sin guardar nada.
+     * Permite avisar al asesor antes de registrar una solicitud que ya se sabe que no cumple.
+     */
+    @Transactional(readOnly = true)
+    public EvaluacionPreviaResponse evaluarPrevia(SolicitudCreditoRequest req) {
+        ProductoCredito p = productoValido(req.productoId(), req.monto(), req.plazoMeses());
+        TablaAmortizacion t = tabla(req.metodo(), req.monto(), p.getTasaAnual(), req.plazoMeses());
+        Credito c = new Credito();   // nunca se guarda
+        c.setSocioId(req.socioId());
+        c.setCuentaId(req.cuentaId());
+        c.setMonto(t.monto());
+        c.setCuotaMaxima(t.cuotaMaxima());
+        List<ResultadoRegla> resultados = evaluar(c);
+        return new EvaluacionPreviaResponse(EvaluadorReglas.todasCumplen(resultados), resultados, t.cuotaMaxima());
+    }
+
+    /** Indicadores para el inicio: cuántos créditos hay en cada estado y cuánta cartera está colocada. */
+    @Transactional(readOnly = true)
+    public ResumenCreditosResponse resumen() {
+        Map<EstadoCredito, Long> porEstado = new EnumMap<>(EstadoCredito.class);
+        for (EstadoCredito e : EstadoCredito.values()) porEstado.put(e, 0L);
+        BigDecimal carteraVigente = BigDecimal.ZERO;
+        BigDecimal montoPorDecidir = BigDecimal.ZERO;
+        for (Object[] fila : creditos.totalesPorEstado()) {
+            EstadoCredito e = (EstadoCredito) fila[0];
+            porEstado.put(e, (Long) fila[1]);
+            if (e == EstadoCredito.DESEMBOLSADO) carteraVigente = (BigDecimal) fila[2];
+            if (e == EstadoCredito.SOLICITADO) montoPorDecidir = (BigDecimal) fila[2];
+        }
+        return new ResumenCreditosResponse(porEstado, carteraVigente, montoPorDecidir,
+                pagos.countByEstado(EstadoPago.PENDIENTE));
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +134,7 @@ public class CreditoService {
         if (c.getEstado() != EstadoCredito.SOLICITADO) {
             c.transicionar(EstadoCredito.APROBADO);   // lanza el error de transición inválida
         }
+        exigirOtraPersona(c);
         List<ResultadoRegla> resultados = evaluar(c);
         c.registrarEvaluacion(resultados);
         if (!EvaluadorReglas.todasCumplen(resultados)) {
@@ -101,6 +142,7 @@ public class CreditoService {
         }
         c.transicionar(EstadoCredito.APROBADO);
         c.setFechaResolucion(Instant.now(clock));
+        c.setResueltoPor(Actor.actual().orElse(null));
         return CreditoResponse.de(c);
     }
 
@@ -110,7 +152,21 @@ public class CreditoService {
         c.transicionar(EstadoCredito.RECHAZADO);
         c.setMotivoRechazo(req.motivo());
         c.setFechaResolucion(Instant.now(clock));
+        c.setResueltoPor(Actor.actual().orElse(null));
         return CreditoResponse.de(c);
+    }
+
+    /**
+     * Cuatro ojos: quien solicita un crédito no puede aprobarlo, ni siquiera un administrador. Rechazarlo sí
+     * (retirar la propia solicitud no da ninguna ventaja). Los créditos anteriores a la auditoría no tienen
+     * solicitante registrado y no se restringen.
+     */
+    private void exigirOtraPersona(Credito c) {
+        String actor = Actor.actual().orElse(null);
+        if (actor != null && actor.equals(c.getSolicitadoPor())) {
+            throw new ReglaNegocioException(
+                    "Quien solicita un crédito no puede aprobarlo: debe hacerlo otra persona autorizada");
+        }
     }
 
     /**
@@ -139,6 +195,7 @@ public class CreditoService {
         if (c.getEstado() == EstadoCredito.APROBADO) {
             c.transicionar(EstadoCredito.DESEMBOLSADO);
             c.setFechaDesembolso(LocalDate.now(clock));
+            c.setDesembolsadoPor(Actor.actual().orElse(null));
             tabla(c.getMetodo(), c.getMonto(), c.getTasaAnual(), c.getPlazoMeses()).cuotas()
                     .forEach(p -> cuotas.save(new ec.coop.creditos.pago.Cuota(c, p)));
         }

@@ -15,8 +15,10 @@ export interface Socio {
   ingresosMensuales: number;
   fechaIngreso: string;
   estado: EstadoSocio;
+  creadoPor: string | null;
+  modificadoPor: string | null;
 }
-export type SocioForm = Omit<Socio, 'id' | 'fechaIngreso' | 'estado'>;
+export type SocioForm = Omit<Socio, 'id' | 'fechaIngreso' | 'estado' | 'creadoPor' | 'modificadoPor'>;
 
 export interface Cuenta {
   id: number;
@@ -25,6 +27,7 @@ export interface Cuenta {
   saldo: number;
   estado: 'ACTIVA' | 'CERRADA';
   fechaApertura: string;
+  abiertaPor: string | null;
 }
 export type TipoMovimiento =
   | 'DEPOSITO' | 'DESEMBOLSO_CREDITO' | 'RETIRO' | 'PAGO_CREDITO' | 'REVERSO_CREDITO' | 'REVERSO_DEBITO';
@@ -38,6 +41,7 @@ export interface Movimiento {
   descripcion: string | null;
   reversado: boolean;
   fecha: string;
+  registradoPor: string | null;
 }
 
 export interface Producto {
@@ -70,6 +74,22 @@ export interface Credito {
   fechaSolicitud: string;
   fechaResolucion: string | null;
   fechaDesembolso: string | null;
+  /** Quién hizo cada paso (nombre de usuario); null en lo anterior a la auditoría. */
+  solicitadoPor: string | null;
+  resueltoPor: string | null;
+  desembolsadoPor: string | null;
+}
+/** Resultado de evaluar una solicitud sin registrarla. */
+export interface EvaluacionPrevia {
+  cumpleReglas: boolean;
+  evaluacion: ResultadoRegla[];
+  cuotaMaxima: number;
+}
+export interface ResumenCreditos {
+  porEstado: Record<EstadoCredito, number>;
+  carteraVigente: number;
+  montoPorDecidir: number;
+  pagosPendientes: number;
 }
 export interface Simulacion {
   productoId: number;
@@ -106,6 +126,7 @@ export interface Pago {
   monto: number;
   estado: EstadoPago;
   detalle: string | null;
+  registradoPor: string | null;
   creadoEn: string;
   actualizadoEn: string;
 }

@@ -27,6 +27,19 @@ public class CreditoController {
         return service.simular(req);
     }
 
+    /** Evalúa las reglas sin registrar la solicitud. */
+    @PostMapping("/evaluacion")
+    @PreAuthorize(Permisos.OPERACION)
+    public EvaluacionPreviaResponse evaluar(@Valid @RequestBody SolicitudCreditoRequest req) {
+        return service.evaluarPrevia(req);
+    }
+
+    @GetMapping("/resumen")
+    @PreAuthorize(Permisos.LECTURA)
+    public ResumenCreditosResponse resumen() {
+        return service.resumen();
+    }
+
     @PostMapping
     @PreAuthorize(Permisos.OPERACION)
     public ResponseEntity<CreditoResponse> solicitar(@Valid @RequestBody SolicitudCreditoRequest req) {

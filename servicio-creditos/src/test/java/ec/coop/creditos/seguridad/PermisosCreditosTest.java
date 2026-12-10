@@ -26,10 +26,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import ec.coop.creditos.credito.dto.EvaluacionPreviaResponse;
+import ec.coop.creditos.credito.dto.ResumenCreditosResponse;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,12 +63,14 @@ class PermisosCreditosTest {
     void respuestas() {
         var credito = new CreditoResponse(1L, 1L, 1L, "CONSUMO", BigDecimal.TEN, BigDecimal.ONE, 12,
                 MetodoAmortizacion.FRANCES, BigDecimal.ONE, EstadoCredito.SOLICITADO, true, List.of(), null,
-                Instant.now(), null, null);
+                Instant.now(), null, null, "asesor1", null, null);
         var tabla = new TablaResponse(MetodoAmortizacion.FRANCES, BigDecimal.TEN, BigDecimal.ONE, 12,
                 BigDecimal.ONE, BigDecimal.ONE, BigDecimal.TEN, List.of());
-        var pago = new PagoResponse(1L, 1L, 1, "tx", BigDecimal.ONE, EstadoPago.CONFIRMADO, null, Instant.now(), Instant.now());
+        var pago = new PagoResponse(1L, 1L, 1, "tx", BigDecimal.ONE, EstadoPago.CONFIRMADO, null, "asesor1", Instant.now(), Instant.now());
         when(creditos.simular(any())).thenReturn(tabla);
         when(creditos.solicitar(any())).thenReturn(credito);
+        when(creditos.evaluarPrevia(any())).thenReturn(new EvaluacionPreviaResponse(true, List.of(), BigDecimal.ONE));
+        when(creditos.resumen()).thenReturn(new ResumenCreditosResponse(Map.of(), BigDecimal.ZERO, BigDecimal.ZERO, 0));
         when(creditos.listar(any(), any(), any())).thenReturn(new PageImpl<>(List.of(credito)));
         when(creditos.obtener(anyLong())).thenReturn(credito);
         when(creditos.tablaAmortizacion(anyLong())).thenReturn(tabla);
@@ -82,6 +88,8 @@ class PermisosCreditosTest {
             GET    | /api/productos                     |            | ADMIN,ASESOR,SISTEMA
             POST   | /api/creditos/simulacion           | SIMULACION | ADMIN,ASESOR
             POST   | /api/creditos                      | SOLICITUD  | ADMIN,ASESOR
+            POST   | /api/creditos/evaluacion           | SOLICITUD  | ADMIN,ASESOR
+            GET    | /api/creditos/resumen              |            | ADMIN,ASESOR,SISTEMA
             GET    | /api/creditos                      |            | ADMIN,ASESOR,SISTEMA
             GET    | /api/creditos/1                    |            | ADMIN,ASESOR,SISTEMA
             GET    | /api/creditos/1/tabla-amortizacion |            | ADMIN,ASESOR,SISTEMA

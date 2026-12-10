@@ -62,9 +62,9 @@ class PermisosSociosTest {
 
     @BeforeEach
     void respuestas() {
-        var socio = new SocioResponse(1L, "1710034065", "Ana", "Pérez", null, null, BigDecimal.TEN, LocalDate.now(), EstadoSocio.ACTIVO);
-        var cuenta = new CuentaResponse(1L, "4000000001", 1L, BigDecimal.TEN, EstadoCuenta.ACTIVA, LocalDate.now());
-        var mov = new MovimientoResponse(1L, 1L, TipoMovimiento.DEPOSITO, BigDecimal.ONE, BigDecimal.TEN, "tx", null, false, Instant.now());
+        var socio = new SocioResponse(1L, "1710034065", "Ana", "Pérez", null, null, BigDecimal.TEN, LocalDate.now(), EstadoSocio.ACTIVO, null, null);
+        var cuenta = new CuentaResponse(1L, "4000000001", 1L, BigDecimal.TEN, EstadoCuenta.ACTIVA, LocalDate.now(), null);
+        var mov = new MovimientoResponse(1L, 1L, TipoMovimiento.DEPOSITO, BigDecimal.ONE, BigDecimal.TEN, "tx", null, false, Instant.now(), null);
         when(socios.crear(any())).thenReturn(socio);
         when(socios.obtener(anyLong())).thenReturn(socio);
         when(socios.obtenerPorCedula(anyString())).thenReturn(socio);
