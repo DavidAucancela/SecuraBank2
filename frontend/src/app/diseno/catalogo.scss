@@ -1,0 +1,7 @@
+.secciones { display: flex; flex-direction: column; gap: var(--esp-6); }
+.muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--esp-4); }
+.muestra { display: flex; flex-direction: column; gap: 4px; font-size: var(--texto-xs); }
+.muestra .color { height: 3rem; border-radius: var(--radio); border: 1px solid var(--borde); }
+.muestra small { color: var(--texto-tenue); }
+code { font-family: var(--fuente-mono); font-size: var(--texto-xs); color: var(--texto-suave); }
+.tipo-fila { display: grid; grid-template-columns: 4rem 1fr auto; align-items: baseline; gap: var(--esp-4); }

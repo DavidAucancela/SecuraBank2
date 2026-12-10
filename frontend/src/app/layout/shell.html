@@ -1,0 +1,70 @@
+<a class="saltar" href="#contenido" (click)="irAlContenido($event)">Saltar al contenido</a>
+
+<div class="app" [class.compacta]="compacta()" [class.movil-abierta]="movilAbierta()">
+  <aside class="lateral" id="menu-lateral" aria-label="Navegación principal">
+    <a class="marca" routerLink="/" aria-label="SecuraBank, inicio">
+      <span class="logo"><svg [appIcono]="icono.cooperativa" size="20"></svg></span>
+      <span class="nombre">SecuraBank<small>Ahorro y crédito</small></span>
+    </a>
+
+    <nav class="nav">
+      @for (g of grupos; track g.titulo) {
+        <p class="grupo">{{ g.titulo }}</p>
+        <ul>
+          @for (i of g.items; track i.ruta) {
+            <li>
+              <a [routerLink]="i.ruta" routerLinkActive="activo" #rla="routerLinkActive"
+                 [routerLinkActiveOptions]="{ exact: i.exacto ?? false }"
+                 [attr.aria-current]="rla.isActive ? 'page' : null" [attr.title]="compacta() ? i.etiqueta : null">
+                <svg [appIcono]="i.icono" size="19"></svg>
+                <span class="etiqueta">{{ i.etiqueta }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </nav>
+
+    <button type="button" class="plegar" (click)="alternarCompacta()" aria-controls="menu-lateral"
+            [attr.aria-label]="compacta() ? 'Expandir menú' : 'Contraer menú'" [attr.aria-expanded]="!compacta()">
+      <svg [appIcono]="compacta() ? icono.desplegarLateral : icono.plegar" size="18"></svg>
+      <span class="etiqueta">Contraer</span>
+    </button>
+  </aside>
+
+  <div class="velo-movil" (click)="movilAbierta.set(false)" aria-hidden="true"></div>
+
+  <div class="principal">
+    <header class="barra">
+      <button appBoton variante="fantasma" soloIcono type="button" class="solo-movil" aria-label="Abrir menú"
+              aria-controls="menu-lateral" [attr.aria-expanded]="movilAbierta()" (click)="movilAbierta.set(true)">
+        <svg [appIcono]="icono.menu" size="20"></svg>
+      </button>
+      <ng-content select="[barra-inicio]" />
+      <div class="espaciador"></div>
+      <button appBoton variante="fantasma" soloIcono type="button" [cdkMenuTriggerFor]="menuTema" aria-label="Tema de color">
+        <svg [appIcono]="iconoTema()" size="19"></svg>
+      </button>
+      <ng-content select="[barra-fin]" />
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-avisos />
+
+<ng-template #menuTema>
+  <div class="menu" cdkMenu aria-label="Tema de color">
+    @for (o of opcionesTema; track o.valor) {
+      <button class="menu-item" cdkMenuItemRadio [cdkMenuItemChecked]="tema.preferencia() === o.valor"
+              (cdkMenuItemTriggered)="tema.usar(o.valor)">
+        <svg [appIcono]="o.icono" size="16"></svg>
+        <span>{{ o.etiqueta }}</span>
+        @if (tema.preferencia() === o.valor) { <svg class="marca-check" [appIcono]="icono.confirmar" size="16"></svg> }
+      </button>
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,115 @@
+<app-encabezado titulo="Sistema de diseño" subtitulo="Tokens y componentes de SecuraBank. Solo visible en desarrollo.">
+  <div acciones class="segmentado" role="radiogroup" aria-label="Tema">
+    <button type="button" role="radio" [attr.aria-checked]="tema.preferencia() === 'claro'" (click)="tema.usar('claro')">Claro</button>
+    <button type="button" role="radio" [attr.aria-checked]="tema.preferencia() === 'oscuro'" (click)="tema.usar('oscuro')">Oscuro</button>
+    <button type="button" role="radio" [attr.aria-checked]="tema.preferencia() === 'sistema'" (click)="tema.usar('sistema')">Sistema</button>
+  </div>
+</app-encabezado>
+
+<div class="secciones">
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Color semántico</h2><span class="texto-tenue">Contraste AA verificado: scripts/verificar-contraste.py</span></div>
+    <div class="tarjeta-cuerpo muestras">
+      @for (c of colores; track c[0]) {
+        <div class="muestra"><span class="color" [style.background]="'var(--' + c[0] + ')'"></span><code>--{{ c[0] }}</code><small>{{ c[1] }}</small></div>
+      }
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Tipografía</h2><span class="texto-tenue">Inter · cifras tabulares en montos</span></div>
+    <div class="tarjeta-cuerpo pila" style="--gap: var(--esp-2)">
+      @for (e of escala; track e[0]) {
+        <div class="tipo-fila"><code>{{ e[0] }}</code><span [style.font-size]="'var(--texto-' + e[0] + ')'">Cooperativa {{ 1234567.89 | monto }}</span><small class="texto-tenue">{{ e[1] }}</small></div>
+      }
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Botones</h2></div>
+    <div class="tarjeta-cuerpo pila">
+      <div class="fila">
+        <button appBoton>Primario</button>
+        <button appBoton variante="secundario">Secundario</button>
+        <button appBoton variante="fantasma">Fantasma</button>
+        <button appBoton variante="peligro">Peligro</button>
+        <button appBoton variante="peligro-suave">Peligro suave</button>
+        <button appBoton disabled>Deshabilitado</button>
+      </div>
+      <div class="fila">
+        <button appBoton tamano="sm"><svg [appIcono]="icono.agregar" size="16"></svg>Pequeño</button>
+        <button appBoton tamano="lg"><svg [appIcono]="icono.enviar" size="18"></svg>Grande</button>
+        <button appBoton variante="secundario" soloIcono aria-label="Editar"><svg [appIcono]="icono.editar" size="18"></svg></button>
+        <button appBoton [cargando]="cargando()" (click)="simularCarga()">Guardar (carga)</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Estados</h2></div>
+    <div class="tarjeta-cuerpo fila">
+      @for (e of estados; track e) { <app-chip-estado [valor]="e" /> }
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Formulario (Signal Forms)</h2><span class="texto-tenue">Toca un campo y sal para ver el error</span></div>
+    <div class="tarjeta-cuerpo rejilla">
+      <app-campo etiqueta="Nombre" [campo]="f.nombre"><input appControl [formField]="f.nombre" /></app-campo>
+      <app-campo etiqueta="Email" [opcional]="true" ayuda="Para notificaciones" [campo]="f.email"><input appControl type="email" [formField]="f.email" /></app-campo>
+      <app-campo etiqueta="Monto" prefijo="$" [campo]="f.monto"><input appControl class="num" type="number" [formField]="f.monto" /></app-campo>
+      <app-campo etiqueta="Producto"><select appControl><option>Consumo</option><option>Microcrédito</option></select></app-campo>
+      <app-campo etiqueta="Bloqueado"><input appControl value="1710034065" readonly /></app-campo>
+      <app-campo etiqueta="Error del servidor" error="La cédula ya está registrada"><input appControl value="1710034065" /></app-campo>
+    </div>
+  </section>
+
+  <section class="rejilla" style="--min: 13rem">
+    <app-kpi etiqueta="Ahorro total" [icono]="icono.ahorro" detalle="Cuentas activas">{{ 125430.5 | monto }}</app-kpi>
+    <app-kpi etiqueta="Por decidir" [icono]="icono.pendientes" tono="aviso" detalle="Solicitudes nuevas">7</app-kpi>
+    <app-kpi etiqueta="Cuotas vencidas" [icono]="icono.vencimiento" tono="peligro">3</app-kpi>
+    <app-kpi etiqueta="Socios activos" [icono]="icono.socios" tono="exito">248</app-kpi>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Alertas</h2></div>
+    <div class="tarjeta-cuerpo pila" style="--gap: var(--esp-3)">
+      <app-alerta tono="info" titulo="Información">La simulación se actualiza sola.</app-alerta>
+      <app-alerta tono="exito" titulo="Listo">Crédito desembolsado.</app-alerta>
+      <app-alerta tono="aviso" titulo="Pago sin confirmar">Reintenta con el mismo identificador.</app-alerta>
+      <app-alerta tono="peligro" titulo="Saldo insuficiente">El retiro supera el saldo disponible.</app-alerta>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Avisos emergentes y diálogos</h2>@if (resultado()) { <span class="texto-suave">{{ resultado() }}</span> }</div>
+    <div class="tarjeta-cuerpo fila">
+      <button appBoton variante="secundario" (click)="aviso('exito')">Aviso de éxito</button>
+      <button appBoton variante="secundario" (click)="aviso('error')">Aviso de error</button>
+      <button appBoton variante="secundario" (click)="aviso('aviso')">Aviso de advertencia</button>
+      <button appBoton variante="secundario" (click)="aviso('info')">Aviso informativo</button>
+      <button appBoton (click)="dialogo('normal')">Confirmación</button>
+      <button appBoton variante="peligro" (click)="dialogo('peligro')">Confirmación peligrosa</button>
+      <button appBoton variante="peligro-suave" (click)="dialogo('motivo')">Pedir motivo</button>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tarjeta-cabecera"><h2>Tabla, carga, vacío y paginación</h2></div>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead><tr><th>Socio</th><th>Cédula</th><th class="num">Saldo</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td><div class="persona"><app-avatar nombre="Ana Pérez" /><div class="lineas"><a href="#">Pérez Ana</a><span class="secundaria">ana&#64;correo.ec</span></div></div></td>
+            <td class="mono">1710034065</td><td class="num">{{ 1520.4 | monto }}</td><td><app-chip-estado valor="ACTIVO" /></td></tr>
+          <tr class="tachado"><td>Movimiento reversado</td><td class="mono">—</td><td class="num negativo">{{ 40 | monto: 'signo' : false }}</td><td><app-chip-estado valor="REVERSADO" /></td></tr>
+        </tbody>
+        <tbody appEsqueleto [columnas]="4" [filas]="2"></tbody>
+      </table>
+    </div>
+    <app-paginador [pagina]="pagina()" [paginas]="5" [total]="93" (cambio)="pagina.set($event)" />
+    <app-vacio [icono]="icono.socios" titulo="No hay socios con este filtro" mensaje="Cambia el filtro o registra un socio nuevo.">
+      <button appBoton variante="secundario" tamano="sm">Limpiar filtro</button>
+    </app-vacio>
+  </section>
+</div>

@@ -1,0 +1,88 @@
+.saltar {
+  position: fixed; top: var(--esp-2); left: var(--esp-2); z-index: 1200; padding: var(--esp-2) var(--esp-4);
+  background: var(--accion); color: var(--accion-texto); border-radius: var(--radio); font-weight: var(--peso-semi);
+  transform: translateY(-200%); transition: transform var(--duracion) var(--curva);
+  &:focus { transform: none; }
+}
+
+.app {
+  --lateral: var(--ancho-lateral);
+  display: grid; grid-template-columns: var(--lateral) 1fr; min-height: 100dvh;
+  transition: grid-template-columns var(--duracion) var(--curva);
+  &.compacta { --lateral: var(--ancho-lateral-compacto); }
+}
+
+// ── Barra lateral ──────────────────────────────────────────────
+.lateral {
+  position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: var(--esp-2);
+  padding: var(--esp-4) var(--esp-3); overflow: hidden auto;
+  background: var(--superficie); border-right: 1px solid var(--borde);
+}
+
+.marca {
+  display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-1) var(--esp-2) var(--esp-4);
+  color: var(--texto); text-decoration: none;
+  .logo { flex-shrink: 0; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radio);
+    background: linear-gradient(135deg, var(--petroleo-500), var(--petroleo-800)); color: #fff; box-shadow: var(--sombra-1); }
+  .nombre { display: flex; flex-direction: column; font-weight: var(--peso-negrita); font-size: var(--texto-base); letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap; }
+  small { color: var(--texto-tenue); font-weight: var(--peso-medio); font-size: var(--texto-xs); letter-spacing: 0; }
+}
+
+.nav { flex: 1; display: flex; flex-direction: column; gap: var(--esp-1);
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  a {
+    position: relative; display: flex; align-items: center; gap: var(--esp-3); height: 2.5rem; padding: 0 var(--esp-3);
+    border-radius: var(--radio); color: var(--texto-suave); font-size: var(--texto-md); font-weight: var(--peso-medio);
+    text-decoration: none; white-space: nowrap;
+    transition: background var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+    svg { flex-shrink: 0; }
+    &:hover { background: var(--superficie-hover); color: var(--texto); }
+    &.activo { background: var(--accion-suave); color: var(--accion-suave-texto); }
+    &.activo::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accion); }
+  }
+}
+.grupo { padding: var(--esp-3) var(--esp-3) var(--esp-1); color: var(--texto-tenue); font-size: var(--texto-xs);
+  font-weight: var(--peso-semi); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+
+.plegar {
+  display: flex; align-items: center; gap: var(--esp-3); height: 2.25rem; padding: 0 var(--esp-3); border: 0; border-radius: var(--radio);
+  background: transparent; color: var(--texto-tenue); font-size: var(--texto-sm); cursor: pointer; white-space: nowrap;
+  &:hover { background: var(--superficie-hover); color: var(--texto); }
+}
+
+.compacta {
+  .nombre, .etiqueta, .grupo { opacity: 0; pointer-events: none; }
+  .grupo { height: var(--esp-3); padding: 0; }
+  .marca { padding-left: 0.4rem; }
+}
+
+// ── Contenido ──────────────────────────────────────────────────
+.principal { min-width: 0; display: flex; flex-direction: column; }
+
+.barra {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--esp-2);
+  height: var(--alto-barra); padding: 0 var(--esp-6);
+  background: color-mix(in srgb, var(--fondo) 85%, transparent); backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--borde);
+}
+.espaciador { flex: 1; }
+.solo-movil { display: none !important; }
+
+main { flex: 1; width: 100%; max-width: var(--ancho-contenido); margin: 0 auto; padding: var(--esp-8) var(--esp-6) var(--esp-12);
+  &:focus { outline: none; } }
+
+.velo-movil { display: none; }
+
+// ── Móvil: el menú se superpone al contenido ───────────────────
+@media (max-width: 960px) {
+  .app, .app.compacta { grid-template-columns: 1fr; }
+  .lateral { position: fixed; inset: 0 auto 0 0; z-index: 50; width: var(--ancho-lateral); transform: translateX(-100%);
+    transition: transform var(--duracion) var(--curva); box-shadow: var(--sombra-3); }
+  .compacta { .nombre, .etiqueta, .grupo { opacity: 1; } .grupo { height: auto; padding: var(--esp-3) var(--esp-3) var(--esp-1); } }
+  .movil-abierta .lateral { transform: none; }
+  .movil-abierta .velo-movil { display: block; position: fixed; inset: 0; z-index: 40; background: var(--velo); }
+  .plegar { display: none; }
+  .solo-movil { display: inline-flex !important; }
+  .barra { padding: 0 var(--esp-4); }
+  main { padding: var(--esp-6) var(--esp-4) var(--esp-10); }
+}
