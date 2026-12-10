@@ -2,6 +2,8 @@ package ec.coop.auth.acceso;
 
 public enum TipoEvento {
     INGRESO_EXITOSO,
+    /** Entró con el botón de invitado (solo lectura). */
+    INGRESO_INVITADO,
     INGRESO_FALLIDO,
     CUENTA_BLOQUEADA,
     INGRESO_RECHAZADO_POR_BLOQUEO,

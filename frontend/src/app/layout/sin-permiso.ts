@@ -18,5 +18,5 @@ import { Boton, Icono, Vacio } from '../ui';
 export class SinPermiso {
   private sesion = inject(Sesion);
   protected icono = Icono;
-  protected roles = () => (this.sesion.usuario()?.roles ?? []).map((r) => (r === 'ADMIN' ? 'administrador' : 'asesor')).join(', ');
+  protected roles = () => (this.sesion.usuario()?.roles ?? []).map((r) => ({ ADMIN: 'administrador', ASESOR: 'asesor', INVITADO: 'invitado' })[r]).join(', ');
 }

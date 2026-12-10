@@ -34,7 +34,8 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
           {{ c.producto }} · <a [routerLink]="['/socios', c.socioId]">socio {{ c.socioId }}</a> ·
           cuenta <a [routerLink]="['/cuentas', c.cuentaId]">{{ c.cuentaId }}</a>
         </p>
-        @switch (c.estado) {
+        <!-- Sin permiso de operar (invitado) ningún caso coincide: no se ofrece ninguna acción -->
+        @switch (puedeOperar() ? c.estado : null) {
           @case ('SOLICITADO') {
             <ng-container ngProjectAs="[acciones]">
             <button appBoton acciones variante="peligro-suave" type="button" [cargando]="ocupado() === 'rechazar'" (click)="rechazar(c)">
@@ -74,7 +75,7 @@ interface Paso { estado: EstadoCredito; etiqueta: string; fecha: string | null; 
         }
       </ol>
 
-      @if (esSolicitante(c)) {
+      @if (esSolicitante(c) && puedeOperar()) {
         <app-alerta tono="info" titulo="Debe aprobarlo otra persona" id="motivo-cuatro-ojos">
           Usted registró esta solicitud, así que no puede aprobarla (tampoco un administrador): lo hace otra persona
           autorizada. Sí puede retirarla rechazándola.
@@ -242,6 +243,7 @@ export class CreditoDetalle {
   protected nombreRegla = nombreRegla;
 
   private usuario = inject(Sesion).usuario;
+  protected puedeOperar = inject(Sesion).puedeOperar;
 
   /** Cuatro ojos: quien solicitó el crédito no puede aprobarlo (el servidor también lo exige). */
   esSolicitante(c: Credito) {

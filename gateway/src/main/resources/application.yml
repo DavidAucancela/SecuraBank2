@@ -32,12 +32,12 @@ spring:
             connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
             response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:5s}
           routes:
-            # Ingreso: límite por IP contra fuerza bruta distribuida entre usuarios
+            # Ingreso (y botón de invitado): límite por IP contra fuerza bruta distribuida entre usuarios
             # (servicio-auth además bloquea cada usuario tras 5 fallos)
             - id: auth-login
               uri: ${AUTH_URL:http://localhost:8083}
               predicates:
-                - Path=/api/auth/login
+                - Path=/api/auth/login,/api/auth/invitado
                 - Method=POST
               filters:
                 - name: LimitePorIp

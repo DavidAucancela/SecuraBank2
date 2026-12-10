@@ -25,9 +25,15 @@ export const conSesion: CanActivateFn = () => {
 };
 
 /** Pantalla de ingreso: con sesión abierta no tiene sentido; va al inicio. */
-export const soloInvitado: CanMatchFn = () => {
+export const soloSinSesion: CanMatchFn = () => {
   const sesion = inject(Sesion);
   return !sesion.autenticado() || inject(Router).createUrlTree(['/']);
+};
+
+/** Pantallas que escriben (alta y edición): el invitado no entra ni escribiendo la dirección. */
+export const soloOperadores: CanActivateFn = () => {
+  const sesion = inject(Sesion);
+  return sesion.puedeOperar() || inject(Router).createUrlTree(['/sin-permiso']);
 };
 
 /**

@@ -100,3 +100,16 @@ main { flex: 1; width: 100%; max-width: var(--ancho-contenido); margin: 0 auto; 
   .usuario { padding: 0 4px; }
   main { padding: var(--esp-6) var(--esp-4) var(--esp-10); }
 }
+
+.banner-invitado {
+  display: flex; align-items: center; gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--info-suave); color: var(--info-texto);
+  border-bottom: 1px solid var(--borde);
+  font-size: var(--texto-sm);
+}
+.banner-invitado span { flex: 1; }
+.banner-salir {
+  font: inherit; font-weight: var(--peso-medio); color: inherit; cursor: pointer;
+  background: none; border: 1px solid currentColor; border-radius: var(--radio); padding: 2px var(--esp-3);
+}

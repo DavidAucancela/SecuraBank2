@@ -47,6 +47,10 @@ export class Sesion {
   readonly autenticado = computed(() => this.estado() !== null);
   readonly debeCambiarContrasena = computed(() => this.usuario()?.debeCambiarContrasena ?? false);
   readonly esAdmin = computed(() => this.usuario()?.roles.includes('ADMIN') ?? false);
+  /** Cuenta de demostración: solo consulta. */
+  readonly esInvitado = computed(() => this.usuario()?.roles.includes('INVITADO') ?? false);
+  /** Puede registrar y modificar (ADMIN o ASESOR). El servidor lo exige igual; esto solo evita ofrecer lo que fallaría. */
+  readonly puedeOperar = computed(() => this.tieneRol('ADMIN', 'ASESOR'));
 
   constructor() {
     if (this.canal) this.canal.onmessage = (e: MessageEvent<Mensaje>) => this.recibir(e.data);
@@ -72,6 +76,22 @@ export class Sesion {
 
   async ingresar(usuario: string, contrasena: string): Promise<UsuarioSesion> {
     const r = await firstValueFrom(this.http.post<SesionResponse>(`${API}/auth/login`, { usuario, contrasena }));
+    this.aplicar(r.accessToken, r.usuario);
+    return r.usuario;
+  }
+
+  /** ¿Muestra el botón de invitado? Solo si el servidor lo habilitó (entornos de demostración). */
+  async invitadoDisponible(): Promise<boolean> {
+    try {
+      return (await firstValueFrom(this.http.get<{ habilitado: boolean }>(`${API}/auth/invitado`).pipe(timeout(5_000)))).habilitado;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Entra como invitado (solo lectura, sesión corta), sin credenciales. */
+  async ingresarInvitado(): Promise<UsuarioSesion> {
+    const r = await firstValueFrom(this.http.post<SesionResponse>(`${API}/auth/invitado`, null));
     this.aplicar(r.accessToken, r.usuario);
     return r.usuario;
   }

@@ -44,6 +44,11 @@ auth:
     usuario: ${ADMIN_USUARIO:admin}
     nombre: Administrador
     contrasena-inicial: ${ADMIN_CONTRASENA_INICIAL:}
+  # Acceso de solo lectura sin contraseña (botón «Entrar como invitado»). Apagado salvo en demostraciones con datos de prueba.
+  invitado:
+    habilitado: ${AUTH_INVITADO:false}
+    usuario: invitado
+    sesion-ttl: ${AUTH_INVITADO_TTL:30m}
   # Clientes de servicio (client credentials). Sin secreto, el cliente queda deshabilitado.
   clientes:
     - id: ${CREDITOS_CLIENT_ID:servicio-creditos}

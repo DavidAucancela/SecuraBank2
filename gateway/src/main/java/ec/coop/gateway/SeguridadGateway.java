@@ -37,7 +37,9 @@ public class SeguridadGateway {
                 .logout(ServerHttpSecurity.LogoutSpec::disable)
                 .authorizeExchange(a -> a
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        .pathMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/invitado").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/auth/invitado").permitAll()
                         .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**",
                                 "/docs/*/v3/api-docs/**", "/actuator/health/**", "/actuator/info").permitAll()
                         .pathMatchers("/actuator/**").hasRole("ADMIN")

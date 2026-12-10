@@ -18,11 +18,11 @@ function credito(parcial: Partial<Credito>): Credito {
   };
 }
 
-async function abrir(usuario: string, c: Credito) {
+async function abrir(usuario: string, c: Credito, puedeOperar = true) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-      { provide: Sesion, useValue: { usuario: signal({ id: 1, usuario, nombre: usuario, roles: ['ASESOR'], debeCambiarContrasena: false }) } },
+      { provide: Sesion, useValue: { usuario: signal({ id: 1, usuario, nombre: usuario, roles: ['ASESOR'], debeCambiarContrasena: false }), puedeOperar: () => puedeOperar } },
     ],
   });
   const http = TestBed.inject(HttpTestingController);
@@ -57,6 +57,13 @@ describe('Detalle del crédito: cuatro ojos y autoría', () => {
   it('en los créditos anteriores a la auditoría (sin solicitante) no se restringe', async () => {
     const el = await abrir('asesor1', credito({ solicitadoPor: null }));
     expect(boton(el, 'Aprobar')!.disabled).toBe(false);
+  });
+
+  it('el invitado ve el crédito pero no se le ofrece ninguna acción', async () => {
+    const el = await abrir('invitado', credito({ solicitadoPor: 'asesor1' }), false);
+    expect(boton(el, 'Aprobar')).toBeUndefined();
+    expect(boton(el, 'Rechazar')).toBeUndefined();
+    expect(el.textContent).toContain('CONSUMO');
   });
 
   it('el recorrido muestra quién hizo cada paso', async () => {

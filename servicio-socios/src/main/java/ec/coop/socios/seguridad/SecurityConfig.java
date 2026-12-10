@@ -29,7 +29,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/error", "/actuator/health/**", "/actuator/info",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/**").hasAnyRole("ASESOR", "ADMIN", "SISTEMA")
+                        .requestMatchers("/api/**").hasAnyRole("ASESOR", "ADMIN", "SISTEMA", "INVITADO")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(conversor))

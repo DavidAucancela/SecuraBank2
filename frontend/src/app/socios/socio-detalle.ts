@@ -20,9 +20,11 @@ import {
       <app-encabezado [titulo]="s.apellidos + ' ' + s.nombres" [volver]="['/socios']" textoVolver="Socios">
         <app-chip-estado titulo-extra [valor]="s.estado" />
         <p subtitulo class="subtitulo">Cédula <span class="mono">{{ s.cedula }}</span> · Socio desde {{ s.fechaIngreso | date: 'longDate' }}</p>
-        <a appBoton acciones variante="secundario" [routerLink]="['/socios', s.id, 'editar']">
-          <svg [appIcono]="icono.editar" size="16"></svg>Editar
-        </a>
+        @if (puedeOperar()) {
+          <a appBoton acciones variante="secundario" [routerLink]="['/socios', s.id, 'editar']">
+            <svg [appIcono]="icono.editar" size="16"></svg>Editar
+          </a>
+        }
         <!-- Inactivar y activar son de ADMIN; el servidor también lo exige -->
         @if (esAdmin() && s.estado === 'ACTIVO') {
           <button appBoton acciones variante="peligro-suave" type="button" [cargando]="ocupado()" (click)="inactivar()">
@@ -58,7 +60,7 @@ import {
       <section class="tarjeta">
         <div class="tarjeta-cabecera">
           <h2>Cuentas de ahorro</h2>
-          @if (s.estado === 'ACTIVO') {
+          @if (s.estado === 'ACTIVO' && puedeOperar()) {
             <button appBoton variante="secundario" tamano="sm" type="button" [cargando]="abriendo()" (click)="abrirCuenta()">
               <svg [appIcono]="icono.agregar" size="16"></svg>Abrir cuenta
             </button>
@@ -134,6 +136,7 @@ export class SocioDetalle {
   id = input.required<string>();
   private socios = inject(SociosApi);
   protected esAdmin = inject(Sesion).esAdmin;
+  protected puedeOperar = inject(Sesion).puedeOperar;
   private cuentasApi = inject(CuentasApi);
   private creditosApi = inject(CreditosApi);
   private confirmacion = inject(Confirmacion);

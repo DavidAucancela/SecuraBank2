@@ -47,7 +47,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Import({SecurityConfig.class, ProblemasSeguridad.class})
 class PermisosCreditosTest {
 
-    enum Perfil { ADMIN, ASESOR, SISTEMA, SIN_ROLES }
+    enum Perfil { ADMIN, ASESOR, SISTEMA, INVITADO, SIN_ROLES }
 
     static final String SOLICITUD = """
             {"socioId":1,"cuentaId":1,"productoId":1,"monto":1000,"plazoMeses":12,"metodo":"FRANCES"}""";
@@ -85,16 +85,16 @@ class PermisosCreditosTest {
 
     @ParameterizedTest(name = "{0} {1} → {3}")
     @CsvSource(delimiter = '|', textBlock = """
-            GET    | /api/productos                     |            | ADMIN,ASESOR,SISTEMA
-            POST   | /api/creditos/simulacion           | SIMULACION | ADMIN,ASESOR
+            GET    | /api/productos                     |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            POST   | /api/creditos/simulacion           | SIMULACION | ADMIN,ASESOR,INVITADO
             POST   | /api/creditos                      | SOLICITUD  | ADMIN,ASESOR
-            POST   | /api/creditos/evaluacion           | SOLICITUD  | ADMIN,ASESOR
-            GET    | /api/creditos/resumen              |            | ADMIN,ASESOR,SISTEMA
-            GET    | /api/creditos                      |            | ADMIN,ASESOR,SISTEMA
-            GET    | /api/creditos/1                    |            | ADMIN,ASESOR,SISTEMA
-            GET    | /api/creditos/1/tabla-amortizacion |            | ADMIN,ASESOR,SISTEMA
-            GET    | /api/creditos/1/cuotas             |            | ADMIN,ASESOR,SISTEMA
-            GET    | /api/creditos/1/pagos              |            | ADMIN,ASESOR,SISTEMA
+            POST   | /api/creditos/evaluacion           | SOLICITUD  | ADMIN,ASESOR,INVITADO
+            GET    | /api/creditos/resumen              |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/creditos                      |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/creditos/1                    |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/creditos/1/tabla-amortizacion |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/creditos/1/cuotas             |            | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/creditos/1/pagos              |            | ADMIN,ASESOR,SISTEMA,INVITADO
             PATCH  | /api/creditos/1/aprobar            |            | ADMIN,ASESOR
             PATCH  | /api/creditos/1/rechazar           | RECHAZO    | ADMIN,ASESOR
             PATCH  | /api/creditos/1/desembolsar        |            | ADMIN,ASESOR

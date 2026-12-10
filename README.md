@@ -169,6 +169,19 @@ así que un asesor no puede saltarse la saga registrándolos a mano. El JWKS y `
 Con la sesión del frontend o con un token en Swagger, el usuario se identifica en cada servicio por el claim `sub`
 (es lo que la Fase 10 guarda como autor de cada operación, ver abajo).
 
+### Modo invitado (solo lectura)
+Un botón «Entrar como invitado» en el ingreso permite recorrer el sistema con los datos de prueba, sin credenciales.
+- **Apagado por defecto** (`AUTH_INVITADO=false`). Con `AUTH_INVITADO=true`, `servicio-auth` crea el usuario `invitado`
+  con el rol `INVITADO` y una contraseña aleatoria que nadie conoce: no se puede ingresar escribiendo credenciales, solo
+  con el botón (`POST /api/auth/invitado`; `GET` informa al frontend si debe mostrarlo). El nombre queda reservado: si ya
+  existía otro usuario `invitado`, se le quitan los demás roles.
+- **Qué puede**: consultar socios, cuentas, movimientos y créditos, y simular o evaluar una solicitud (calculan sin guardar).
+  **Qué no**: registrar o modificar nada, administrar usuarios, ver la bitácora ni cambiar contraseña (403 o 422).
+  Las pantallas ocultan las acciones y un banner avisa del modo.
+- **Sesión corta**: 30 min (`AUTH_INVITADO_TTL`), y la renovación no la extiende. Comparte con el ingreso el límite por IP del
+  gateway, y cada entrada queda en la bitácora como `INGRESO_INVITADO`.
+- **Riesgo**: el invitado ve cédulas, correos e ingresos de todos los socios. Úselo solo donde haya datos de prueba.
+
 ### Auditoría y «cuatro ojos» (Fase 10)
 - **Quién hizo qué**, guardado en la base (migraciones `V3__auditoria_quien_hizo_que.sql`, `NULL` en lo anterior: no se
   inventa un autor): en créditos, `solicitadoPor`, `resueltoPor` (aprobó o rechazó), `desembolsadoPor` y, en cada pago,

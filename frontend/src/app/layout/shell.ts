@@ -16,6 +16,7 @@ import { PreferenciaTema, Tema } from '../ui/tema';
 import { NAVEGACION } from './navegacion';
 
 const CLAVE_COMPACTA = 'securabank.menu-compacto';
+const ROLES = { ADMIN: 'Administrador', ASESOR: 'Asesor', INVITADO: 'Invitado' } as const;
 
 @Component({
   selector: 'app-shell',
@@ -33,7 +34,7 @@ export class Shell {
   /** Grupos del menú que corresponden a los roles del usuario. */
   protected grupos = computed(() => NAVEGACION.filter((g) => !g.roles || this.sesion.tieneRol(...g.roles)));
   protected rolesTexto = computed(() =>
-    (this.sesion.usuario()?.roles ?? []).map((r) => (r === 'ADMIN' ? 'Administrador' : 'Asesor')).join(' · '));
+    (this.sesion.usuario()?.roles ?? []).map((r) => ROLES[r]).join(' · '));
   protected compacta = signal(this.leerCompacta());
   protected movilAbierta = signal(false);
   protected opcionesTema: { valor: PreferenciaTema; etiqueta: string; icono: IconNode }[] = [

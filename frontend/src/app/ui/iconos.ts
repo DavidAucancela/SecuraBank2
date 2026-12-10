@@ -74,6 +74,8 @@ export const Icono = {
   temporizador: Timer,
   // Sesión y tema
   usuario: CircleUser,
+  /** Modo de solo lectura (invitado). */
+  soloLectura: Eye,
   seguridad: ShieldCheck,
   bloqueo: ShieldExclamationPoint,
   candado: Lock,
