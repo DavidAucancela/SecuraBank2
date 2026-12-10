@@ -241,8 +241,9 @@ Actualizados al cerrar la Fase 8; ordenados por prioridad. Entre paréntesis, la
 - **Rotación de la clave de firma**: hoy hay una sola clave. Para rotar sin cortar sesiones, publicar dos en el JWKS
   (la nueva firma, la anterior solo valida) durante al menos 10 min.
 - **Límite de ingresos por IP en memoria**: con varias instancias del gateway cada una cuenta aparte (usar Redis con
-  `RequestRateLimiter`). Detrás de un balanceador, la IP de conexión es la del balanceador: confiar en
-  `X-Forwarded-For` solo desde proxies conocidos.
+  `RequestRateLimiter`). Detrás de un balanceador, la IP de conexión es la del balanceador: configurar
+  `GATEWAY_PROXIES_CONFIABLES` con su dirección y que los servicios tomen la última IP no confiable de
+  `X-Forwarded-For` (hoy toman la última, que es la de quien se conecta al gateway).
 - **Retención de la bitácora**: `evento_acceso` crece sin límite (los tokens vencidos ya se borran cada noche).
   Definir cuánto tiempo se conserva y archivar lo anterior; con varias instancias, la limpieza nocturna corre en
   todas (es idempotente).
