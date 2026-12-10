@@ -67,6 +67,8 @@ class AuthIntegracionTest {
     @Autowired MockMvc mvc;
     @Autowired RelojPrueba reloj;
     @Autowired JwtDecoder decoder;
+    @Autowired ec.coop.auth.sesion.SesionesAbiertas sesionesAbiertas;
+    @Autowired ec.coop.auth.sesion.SesionTokenRepository tokens;
 
     // ---------- Primer ingreso ----------
 
@@ -260,6 +262,85 @@ class AuthIntegracionTest {
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/usuarios").with(bearer(JsonPath.read(cuerpo, "$.access_token"))))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---------- Cambio de contraseña ----------
+
+    @Test
+    void equivocarseEnLaContrasenaActualCuentaComoIntentoYAlQuintoBloqueaYCierraLasSesiones() throws Exception {
+        String usuario = nuevoNombre();
+        MvcResult listo = usuarioListo(usuario, "ASESOR");
+        String token = token(listo);
+
+        for (int quedan = 4; quedan >= 1; quedan--) {
+            cambiar(token, "no-es-la-actual", "otra frase bastante larga").andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errores.actual").value(containsString(quedan == 1 ? "1 intento" : quedan + " intentos")));
+        }
+        cambiar(token, "no-es-la-actual", "otra frase bastante larga").andExpect(status().isLocked())
+                .andExpect(jsonPath("$.minutos").value(15));
+
+        // Bloqueada: se cerraron sus sesiones y ni siquiera con la contraseña correcta puede cambiarla ni ingresar
+        renovar(sesion(listo)).andExpect(status().isUnauthorized());
+        cambiar(token, DEFINITIVA, "otra frase bastante larga").andExpect(status().isLocked());
+        ingresar(usuario, DEFINITIVA).andExpect(status().isLocked());
+
+        mvc.perform(get("/api/accesos").param("usuario", usuario).param("tipo", "CAMBIO_CONTRASENA_FALLIDO")
+                        .with(bearer(tokenAdmin())))
+                .andExpect(jsonPath("$.page.totalElements").value(4));
+    }
+
+    @Test
+    void laPoliticaDeContrasenaSePublicaParaElFrontend() throws Exception {
+        mvc.perform(get("/api/auth/politica-contrasena")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/politica-contrasena").with(bearer(tokenAdmin())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimo").value(12))
+                .andExpect(jsonPath("$.minimoDistintos").value(5))
+                .andExpect(jsonPath("$.previsibles", hasItem("cooperativa")));
+    }
+
+    // ---------- Sesiones abiertas ----------
+
+    @Test
+    void elUsuarioVeSusSesionesYCierraLasDeOtrosEquipos() throws Exception {
+        String usuario = nuevoNombre();
+        MvcResult equipoA = usuarioListo(usuario, "ASESOR");
+        MvcResult equipoB = ingresar(usuario, DEFINITIVA).andExpect(status().isOk()).andReturn();
+        String tokenB = token(equipoB);
+        String sidA = decoder.decode(token(equipoA)).getClaimAsString("sid");
+        String sidB = decoder.decode(tokenB).getClaimAsString("sid");
+        assertNotEquals(sidA, sidB);
+
+        mvc.perform(get("/api/auth/sesiones").with(bearer(tokenB)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(sidB))
+                .andExpect(jsonPath("$[0].actual").value(true))
+                .andExpect(jsonPath("$[1].actual").value(false));
+
+        // La de este equipo se cierra con "Cerrar sesión", no desde aquí
+        mvc.perform(delete("/api/auth/sesiones/" + sidB).with(bearer(tokenB))).andExpect(status().isUnprocessableContent());
+        // Nadie cierra sesiones ajenas
+        String otro = token(usuarioListo(nuevoNombre(), "ASESOR"));
+        mvc.perform(delete("/api/auth/sesiones/" + sidA).with(bearer(otro))).andExpect(status().isNotFound());
+
+        mvc.perform(delete("/api/auth/sesiones/" + sidA).with(bearer(tokenB))).andExpect(status().isNoContent());
+        renovar(sesion(equipoA)).andExpect(status().isUnauthorized());
+
+        MvcResult equipoC = ingresar(usuario, DEFINITIVA).andExpect(status().isOk()).andReturn();
+        mvc.perform(delete("/api/auth/sesiones").with(bearer(tokenB)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cerradas").value(1));
+        renovar(sesion(equipoC)).andExpect(status().isUnauthorized());
+        renovar(sesion(equipoB)).andExpect(status().isOk());
+    }
+
+    @Test
+    void laLimpiezaBorraLasSesionesVencidasHaceMasDeUnaSemana() throws Exception {
+        MvcResult listo = usuarioListo(nuevoNombre(), "ASESOR");
+        reloj.avanzar(Duration.ofDays(9));
+        sesionesAbiertas.limpiar();
+        assertEquals(0, tokens.findAll().stream().filter(t -> t.getExpiraEn().isBefore(reloj.instant().minus(Duration.ofDays(7)))).count());
+        renovar(sesion(listo)).andExpect(status().isUnauthorized());
     }
 
     // ---------- Ayudas ----------

@@ -30,11 +30,13 @@ public class EmisorTokens {
     private final AuthProperties props;
     private final Clock clock;
 
-    public TokenEmitido acceso(Usuario u) {
+    /** @param sesion familia del token de renovación (claim {@code sid}): identifica "esta sesión" ante el usuario. */
+    public TokenEmitido acceso(Usuario u, String sesion) {
         List<String> roles = u.isDebeCambiarContrasena() ? List.of()
                 : u.getRoles().stream().map(Enum::name).sorted().toList();
         var claims = base(u.getUsuario(), props.accesoTtl())
                 .claim("uid", u.getId())
+                .claim("sid", sesion)
                 .claim("nombre", u.getNombre())
                 .claim("roles", roles);
         if (u.isDebeCambiarContrasena()) claims.claim("cambio_pendiente", true);

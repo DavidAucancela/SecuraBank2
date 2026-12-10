@@ -120,6 +120,7 @@ public class Usuario {
     public void cambiarContrasena(String hash, Instant ahora) {
         contrasenaHash = hash;
         debeCambiarContrasena = false;
+        intentosFallidos = 0;
         contrasenaCambiadaEn = ahora;
     }
 

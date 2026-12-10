@@ -133,16 +133,22 @@ El frontend guarda el de acceso solo en memoria y lo envía como `Authorization:
 | `POST /api/auth/refresh` | Nuevo token de acceso. Rota la cookie; exige `X-Requested-With` |
 | `POST /api/auth/logout` | Cierra la sesión (revoca la cookie); exige `X-Requested-With` |
 | `GET /api/auth/yo` | Usuario actual |
-| `PUT /api/auth/contrasena` | Cambiar la contraseña; cierra las demás sesiones y devuelve una nueva |
+| `PUT /api/auth/contrasena` | Cambiar la contraseña; cierra las demás sesiones y devuelve una nueva. Equivocarse en la actual cuenta como intento fallido |
+| `GET /api/auth/politica-contrasena` | Parámetros de la política (mínimo, caracteres distintos, palabras previsibles) para avisar al escribir |
+| `GET /api/auth/sesiones` | Sesiones abiertas del usuario en todos sus equipos (la actual, marcada) |
+| `DELETE /api/auth/sesiones/{id}` · `DELETE /api/auth/sesiones` | Cerrar una sesión de otro equipo · cerrar todas menos la actual |
 | `/api/usuarios`, `/api/accesos` | Administración de usuarios y bitácora de accesos (solo ADMIN) |
 
 **Sesión.** Dura como máximo 8 h (un turno); renovar no la extiende. Cada renovación entrega una cookie nueva y la
 anterior queda usada: si alguien presenta una ya usada (pasados 15 s de margen para pestañas simultáneas), se asume
 robo y se cierra toda la sesión. Cambiar la contraseña, restablecerla o inactivar al usuario cierra sus sesiones.
+El token de acceso lleva la sesión en el claim `sid`, para distinguir «este equipo» en la lista de sesiones abiertas.
+Cada noche se borran los tokens de sesiones vencidas hace más de una semana (`auth.limpieza-cron`).
 
 **Contraseñas.** Argon2id. Mínimo 12 caracteres, sin el nombre de usuario ni palabras previsibles, sin caducidad
 periódica (NIST SP 800-63B). Las que asigna un administrador son temporales: con ellas el token no lleva roles y
-solo sirve para cambiarla. Tras 5 fallos seguidos la cuenta se bloquea 15 minutos (un ADMIN puede desbloquearla);
+solo sirve para cambiarla. Tras 5 fallos seguidos (al ingresar o al escribir mal la contraseña actual en un cambio)
+la cuenta se bloquea 15 minutos y se cierran sus sesiones (un ADMIN puede desbloquearla);
 el gateway además limita a 10 intentos de ingreso por minuto por IP (429).
 
 **Roles y permisos.** Cada servicio valida el token (firma por JWKS, emisor, audiencia, vigencia) y aplica `@PreAuthorize`:
@@ -260,8 +266,9 @@ Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la
 - **Límite de ingresos por IP en memoria**: con varias instancias del gateway cada una cuenta aparte (usar Redis con
   `RequestRateLimiter`). Detrás de un balanceador, la IP de conexión es la del balanceador: confiar en
   `X-Forwarded-For` solo desde proxies conocidos.
-- **Limpieza de sesiones**: `sesion_token` y `evento_acceso` crecen sin límite; tarea programada que borre tokens
-  vencidos y una política de retención para la bitácora.
+- **Retención de la bitácora**: `evento_acceso` crece sin límite (los tokens vencidos ya se borran cada noche).
+  Definir cuánto tiempo se conserva y archivar lo anterior; con varias instancias, la limpieza nocturna corre en
+  todas (es idempotente).
 - **Contraseñas filtradas**: comparar contra una lista de contraseñas comprometidas (p. ej. Pwned Passwords con k-anonimato).
 - **Intentos en el cambio de contraseña**: equivocarse en la contraseña actual al cambiarla no suma al bloqueo por intentos;
   con una sesión robada se podrían probar contraseñas sin límite durante las 8 h que dura la sesión.
