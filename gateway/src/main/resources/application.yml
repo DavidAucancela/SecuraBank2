@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # PORT lo inyectan plataformas como Railway para el servicio con dominio público
+  port: ${PORT:8080}
 spring:
   application:
     name: gateway
@@ -18,6 +19,8 @@ spring:
           # El gateway agrega al final la IP de quien se conecta; los servicios usan solo esa última entrada,
           # así que lo que un cliente escriba antes no cuenta. Detrás de un balanceador, poner aquí su dirección.
           trusted-proxies: ${GATEWAY_PROXIES_CONFIABLES:.*}
+          # Detrás de un proxy (Railway): cuántos saltos confiar para hallar la IP real del cliente (1 = un proxy).
+          # Con 0 se usa la dirección de la conexión. Afecta al límite de ingresos y a la IP de la bitácora.
           globalcors:
             cors-configurations:
               '[/**]':
@@ -92,3 +95,7 @@ management:
       exposure:
         # gateway (rutas) solo para ADMIN: ver SeguridadGateway
         include: health,info,gateway
+
+gateway:
+  # Saltos de proxy confiables para hallar la IP real del cliente en X-Forwarded-For (ver IpDeCliente). 0 = conexión directa.
+  saltos-proxy: ${GATEWAY_SALTOS_PROXY:0}

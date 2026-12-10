@@ -6,3 +6,9 @@ dist/
 .vscode/
 *.iml
 .env
+
+# Secretos generados para el despliegue en Railway: nunca al repositorio ni a la imagen
+railway/.secretos
+railway/.demo-usuarios
+railway/.clave-jwt.pem
+__pycache__/
