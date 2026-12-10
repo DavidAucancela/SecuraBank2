@@ -40,6 +40,7 @@ export const routes: Routes = [
           { path: 'accesos', title: 'Bitácora de accesos · SecuraBank', loadComponent: () => import('./admin/accesos').then((m) => m.Accesos) },
         ],
       },
+      { path: 'sesiones', title: 'Sesiones abiertas · SecuraBank', loadComponent: () => import('./auth/sesiones').then((m) => m.Sesiones) },
       { path: 'sin-permiso', title: 'Sin permiso · SecuraBank', loadComponent: () => import('./layout/sin-permiso').then((m) => m.SinPermiso) },
       ...(isDevMode()
         ? [{ path: 'diseno', title: 'Sistema de diseño · SecuraBank', loadComponent: () => import('./diseno/catalogo').then((m) => m.Catalogo) }]

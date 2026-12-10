@@ -2,7 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API } from '../core/api';
 import { Pagina } from '../core/modelos';
-import { ContrasenaTemporal, EventoAcceso, TipoEvento, Usuario, UsuarioForm } from './modelos';
+import { ContrasenaTemporal, EventoAcceso, SesionAbierta, TipoEvento, Usuario, UsuarioForm } from './modelos';
+import { Politica } from './politica-contrasena';
 
 /** Administración de usuarios (solo ADMIN). */
 @Injectable({ providedIn: 'root' })
@@ -31,4 +32,14 @@ export class AccesosApi {
     if (tipo) params = params.set('tipo', tipo);
     return this.http.get<Pagina<EventoAcceso>>(`${API}/accesos`, { params });
   }
+}
+
+/** Lo que cada usuario consulta de su propia cuenta. */
+@Injectable({ providedIn: 'root' })
+export class CuentaApi {
+  private http = inject(HttpClient);
+  politica() { return this.http.get<Politica>(`${API}/auth/politica-contrasena`); }
+  sesiones() { return this.http.get<SesionAbierta[]>(`${API}/auth/sesiones`); }
+  cerrarSesion(id: string) { return this.http.delete<void>(`${API}/auth/sesiones/${encodeURIComponent(id)}`); }
+  cerrarOtras() { return this.http.delete<{ cerradas: number }>(`${API}/auth/sesiones`); }
 }

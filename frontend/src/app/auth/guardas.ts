@@ -3,6 +3,8 @@ import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { Rol } from './modelos';
 import { Sesion } from './sesion';
 
+export { rutaSegura } from './ruta-segura';
+
 /** Rutas de la aplicación: exige sesión y, si la contraseña es temporal, obliga a cambiarla antes de seguir. */
 export const soloAutenticado: CanActivateFn = (_ruta, estado) => {
   const sesion = inject(Sesion);
@@ -43,7 +45,3 @@ export function conRol(...roles: Rol[]): CanMatchFn {
   };
 }
 
-/** Solo rutas internas: evita que ?volver= se use para redirigir a otro sitio. */
-export function rutaSegura(volver: string | null | undefined): string {
-  return volver && volver.startsWith('/') && !volver.startsWith('//') && !volver.startsWith('/\\') ? volver : '/';
-}

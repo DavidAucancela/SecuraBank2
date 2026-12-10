@@ -1,9 +1,13 @@
 /**
- * Las mismas reglas que aplica servicio-auth (PoliticaContrasena.java), para avisar mientras se escribe.
- * El servidor sigue siendo quien decide.
+ * Evalúa la nueva contraseña mientras se escribe. Los parámetros vienen del servidor
+ * (GET /api/auth/politica-contrasena, PoliticaContrasena.java): aquí no se repiten. El servidor sigue siendo quien decide.
  */
-export const MINIMO = 12;
-const PREVISIBLES = ['securabank', 'cooperativa', 'contrasena', 'contraseña', 'password', '123456789', 'qwertyuiop', 'abcdefgh'];
+export interface Politica {
+  minimo: number;
+  maximo: number;
+  minimoDistintos: number;
+  previsibles: string[];
+}
 
 export interface Regla {
   texto: string;
@@ -18,27 +22,31 @@ export interface Evaluacion {
   etiqueta: string;
 }
 
-export function evaluarContrasena(contrasena: string, usuario: string): Evaluacion {
+export function evaluarContrasena(contrasena: string, usuario: string, politica: Politica): Evaluacion {
   const minusculas = contrasena.toLowerCase();
   const distintos = new Set(contrasena).size;
   const hay = contrasena.length > 0;
+  const previsible = politica.previsibles.find((p) => minusculas.includes(p));
   const reglas: Regla[] = [
-    { texto: `Al menos ${MINIMO} caracteres`, cumple: contrasena.length >= MINIMO },
+    contrasena.length > politica.maximo
+      ? { texto: `Como máximo ${politica.maximo} caracteres`, cumple: false }
+      : { texto: `Al menos ${politica.minimo} caracteres`, cumple: contrasena.length >= politica.minimo },
     { texto: 'No contiene su nombre de usuario', cumple: hay && (!usuario || !minusculas.includes(usuario.toLowerCase())) },
-    { texto: 'Al menos 5 caracteres distintos', cumple: distintos >= 5 },
-    { texto: 'Sin palabras previsibles (contraseña, cooperativa…)', cumple: hay && !PREVISIBLES.some((p) => minusculas.includes(p)) },
+    { texto: `Al menos ${politica.minimoDistintos} caracteres distintos`, cumple: distintos >= politica.minimoDistintos },
+    { texto: previsible ? `Sin palabras previsibles (contiene «${previsible}»)` : 'Sin palabras previsibles', cumple: hay && !previsible },
   ];
   const valida = reglas.every((r) => r.cumple);
 
   // Longitud ante todo (NIST); la variedad suma un poco
   let fuerza = 0;
-  if (contrasena.length > 0) {
+  if (hay) {
     const clases = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(contrasena)).length;
-    fuerza = contrasena.length >= 20 ? 3 : contrasena.length >= 16 ? 2 : contrasena.length >= MINIMO ? 1 : 0;
+    const m = politica.minimo;
+    fuerza = contrasena.length >= m + 8 ? 3 : contrasena.length >= m + 4 ? 2 : contrasena.length >= m ? 1 : 0;
     if (fuerza > 0 && clases >= 3) fuerza++;
     if (!valida) fuerza = Math.min(fuerza, 1);
     fuerza = Math.min(fuerza, 4);
   }
-  const etiqueta = !contrasena ? '' : !valida ? 'No cumple' : ['Débil', 'Aceptable', 'Buena', 'Muy buena', 'Excelente'][fuerza]!;
+  const etiqueta = !hay ? '' : !valida ? 'No cumple' : ['Débil', 'Aceptable', 'Buena', 'Muy buena', 'Excelente'][fuerza]!;
   return { reglas, valida, fuerza, etiqueta };
 }

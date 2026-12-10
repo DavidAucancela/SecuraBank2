@@ -1,4 +1,4 @@
-import { resumirAgente } from './accesos';
+import { resumirAgente } from './agente';
 
 describe('Bitácora: resumen del navegador', () => {
   it('resume el User-Agent en navegador y sistema', () => {

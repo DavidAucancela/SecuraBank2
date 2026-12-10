@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { IconoSvg } from '../ui/icono';
 import { Icono } from '../ui/iconos';
-import { evaluarContrasena } from './politica-contrasena';
+import { Politica, evaluarContrasena } from './politica-contrasena';
 
 /** Medidor de fuerza y lista de reglas de la nueva contraseña, actualizados al escribir. */
 @Component({
@@ -40,7 +40,8 @@ import { evaluarContrasena } from './politica-contrasena';
 export class MedidorContrasena {
   contrasena = input.required<string>();
   usuario = input('');
-  protected ev = computed(() => evaluarContrasena(this.contrasena(), this.usuario()));
+  politica = input.required<Politica>();
+  protected ev = computed(() => evaluarContrasena(this.contrasena(), this.usuario(), this.politica()));
   protected segmentos = [0, 1, 2, 3];
   protected icono = Icono;
   protected Math = Math;

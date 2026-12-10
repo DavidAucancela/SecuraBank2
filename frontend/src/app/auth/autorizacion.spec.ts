@@ -84,6 +84,24 @@ describe('Interceptor de autorización', () => {
     expect(navegar).toHaveBeenCalledWith(['/ingresar'], expect.objectContaining({ queryParams: expect.objectContaining({ motivo: 'expirada' }) }));
   });
 
+  it('si el token cambió mientras viajaba la petición, la repite con el nuevo sin renovar', async () => {
+    await ingresar(jwtDePrueba(600, 'viejo'));
+    const peticion = firstValueFrom(cliente.get('/api/socios'));
+    const primera = http.expectOne('/api/socios');
+    // Llega un token nuevo (otra petición u otra pestaña renovó)
+    void sesion.renovar();
+    const nuevo = jwtDePrueba(600, 'nuevo');
+    http.expectOne('/api/auth/refresh').flush(sesionDePrueba({}, nuevo));
+    await Promise.resolve();
+    primera.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    const repetida = http.expectOne('/api/socios');
+    expect(repetida.request.headers.get('Authorization')).toBe(`Bearer ${nuevo}`);
+    repetida.flush([1]);
+    expect(await peticion).toEqual([1]);
+    http.expectNone('/api/auth/refresh');
+  });
+
   it('un 403 no intenta renovar: es falta de permiso, no de sesión', async () => {
     await ingresar(jwtDePrueba());
     const peticion = firstValueFrom(cliente.patch('/api/cuentas/1/cerrar', {}));

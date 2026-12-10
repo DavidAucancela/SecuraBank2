@@ -24,11 +24,14 @@ export const autorizacion: HttpInterceptorFn = (req, next) => {
     return r.clone({ headers });
   };
 
+  const tokenEnviado = sesion.token();
   return next(preparar(req)).pipe(
     catchError((e: unknown) => {
       if (deSesion || !(e instanceof HttpErrorResponse) || e.status !== 401 || !sesion.autenticado()) {
         return throwError(() => e);
       }
+      // Mientras viajaba la petición ya llegó un token nuevo (de otra petición o de otra pestaña): basta con repetirla
+      if (sesion.token() !== tokenEnviado) return next(preparar(req));
       return from(sesion.renovar()).pipe(
         switchMap((resultado) => {
           if (resultado === 'ok') return next(preparar(req));

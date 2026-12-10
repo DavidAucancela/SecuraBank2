@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { leerError } from '../core/errores';
+import { CuentaApi } from './auth-api';
 import { Alerta, Avisos, Boton, Campo, Control, Icono, IconoSvg } from '../ui';
 import { VerContrasena } from './campo-contrasena';
 import { rutaSegura } from './guardas';
@@ -36,17 +38,19 @@ interface Modelo { actual: string; nueva: string; confirmacion: string }
         <app-campo #cActual [etiqueta]="obligatorio() ? 'Contraseña temporal' : 'Contraseña actual'"
                    [campo]="f.actual" [error]="errores()['actual']">
           <input appControl class="con-sufijo" [type]="ver().actual ? 'text' : 'password'" [formField]="f.actual"
-                 autocomplete="current-password" data-autofocus />
+                 (input)="limpiarError('actual')" autocomplete="current-password" data-autofocus />
           <app-ver-contrasena sufijo [visible]="ver().actual" (visibleChange)="alternar('actual', $event)" [control]="cActual.idControl" />
         </app-campo>
 
         <app-campo #cNueva etiqueta="Nueva contraseña" [campo]="f.nueva" [error]="errores()['nueva']"
                    ayuda="Una frase de varias palabras es fácil de recordar y difícil de adivinar.">
           <input appControl class="con-sufijo" [type]="ver().nueva ? 'text' : 'password'" [formField]="f.nueva"
-                 autocomplete="new-password" />
+                 (input)="limpiarError('nueva')" autocomplete="new-password" />
           <app-ver-contrasena sufijo [visible]="ver().nueva" (visibleChange)="alternar('nueva', $event)" [control]="cNueva.idControl" />
         </app-campo>
-        <app-medidor-contrasena [contrasena]="modelo().nueva" [usuario]="usuario()" />
+        @if (politica.value(); as p) {
+          <app-medidor-contrasena [contrasena]="modelo().nueva" [usuario]="usuario()" [politica]="p" />
+        }
 
         <app-campo #cConf etiqueta="Repita la nueva contraseña" [campo]="f.confirmacion">
           <input appControl class="con-sufijo" [type]="ver().nueva ? 'text' : 'password'" [formField]="f.confirmacion"
@@ -83,6 +87,7 @@ export class CambioContrasena {
   protected sesion = inject(Sesion);
   private router = inject(Router);
   private avisos = inject(Avisos);
+  private cuenta = inject(CuentaApi);
   protected icono = Icono;
 
   volver = input<string>();
@@ -97,7 +102,9 @@ export class CambioContrasena {
     required(p.nueva, { message: 'Ingrese la nueva contraseña' });
     validate(p.nueva, ({ value }) => {
       if (!value()) return null;
-      const regla = evaluarContrasena(value(), this.usuario()).reglas.find((r) => !r.cumple);
+      const politica = this.politica.value();
+      if (!politica) return null; // sin la política, valida solo el servidor
+      const regla = evaluarContrasena(value(), this.usuario(), politica).reglas.find((r) => !r.cumple);
       return regla ? { kind: 'politica', message: `Falta: ${regla.texto.toLowerCase()}` } : null;
     });
     validate(p.nueva, ({ value, valueOf }) =>
@@ -107,10 +114,16 @@ export class CambioContrasena {
       value() && value() !== valueOf(p.nueva) ? { kind: 'distinta', message: 'No coincide con la nueva contraseña' } : null);
   });
 
+  /** Las reglas vienen del servidor; si no cargan, el servidor valida igual al guardar. */
+  protected politica = rxResource({ stream: () => this.cuenta.politica() });
   protected ver = signal({ actual: false, nueva: false });
   protected enviando = signal(false);
   protected errores = signal<Record<string, string>>({});
   protected errorGeneral = signal<string | null>(null);
+
+  limpiarError(campo: string) {
+    if (this.errores()[campo]) this.errores.update(({ [campo]: _, ...resto }) => resto);
+  }
 
   alternar(campo: 'actual' | 'nueva', visible: boolean) {
     this.ver.update((v) => ({ ...v, [campo]: visible }));
@@ -129,6 +142,11 @@ export class CambioContrasena {
         await this.router.navigateByUrl(this.destino());
       } catch (err) {
         const api = leerError(err);
+        if (err instanceof HttpErrorResponse && err.status === 423) {
+          // Demasiados intentos con la contraseña actual: el servidor bloqueó la cuenta y cerró sus sesiones
+          await this.sesion.salir('bloqueada');
+          return undefined;
+        }
         if (err instanceof HttpErrorResponse && err.status === 400 && Object.keys(api.campos).length) {
           this.errores.set(api.campos);
         } else {

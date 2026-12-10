@@ -11,8 +11,9 @@ export const LIMITE_INACTIVIDAD_MS = 15 * 60_000;
 /** Antes de cerrar se avisa con este margen para poder continuar (WCAG 2.2.1: al menos 20 s). */
 export const AVISO_MS = 60_000;
 const EVENTOS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
-/** seguir: confirmó; salir: eligió cerrar; tiempo: se agotó el aviso. */
-type Respuesta = 'seguir' | 'salir' | 'tiempo';
+/** seguir: confirmó; salir: eligió cerrar; tiempo: se agotó el aviso; otra-pestana: hubo actividad en otra. */
+type Respuesta = 'seguir' | 'salir' | 'tiempo' | 'otra-pestana';
+export const CANAL_ACTIVIDAD = 'securabank.actividad';
 
 @Component({
   imports: [Boton, IconoSvg],
@@ -59,6 +60,7 @@ export class DialogoInactividad {
 /**
  * Cierra la sesión tras 15 minutos sin interacción, con un aviso de 60 s para continuar.
  * Mientras el aviso está abierto, moverse no basta: hay que confirmar con el botón.
+ * La actividad cuenta en todas las pestañas: quien trabaja en una no pierde la sesión por las otras.
  */
 @Injectable({ providedIn: 'root' })
 export class Inactividad {
@@ -68,10 +70,19 @@ export class Inactividad {
   private sesion = inject(Sesion);
 
   private ultima = Date.now();
+  private difundidaEn = 0;
   private revision?: ReturnType<typeof setInterval>;
   private aviso: DialogRef<Respuesta, DialogoInactividad> | null = null;
+  private canal: BroadcastChannel | null = null;
+
   private readonly registrar = () => {
-    if (!this.aviso) this.ultima = Date.now();
+    if (this.aviso) return;
+    this.ultima = Date.now();
+    // Avisar a las demás pestañas, como mucho cada 15 s
+    if (this.ultima - this.difundidaEn > 15_000) {
+      this.difundidaEn = this.ultima;
+      try { this.canal?.postMessage('actividad'); } catch { /* canal cerrado */ }
+    }
   };
 
   constructor() {
@@ -84,6 +95,10 @@ export class Inactividad {
     this.zona.runOutsideAngular(() => {
       for (const e of EVENTOS) this.doc.addEventListener(e, this.registrar, { passive: true, capture: true });
       this.revision = setInterval(() => this.revisar(), 5_000);
+      if (typeof BroadcastChannel !== 'undefined') {
+        this.canal = new BroadcastChannel(CANAL_ACTIVIDAD);
+        this.canal.onmessage = () => this.zona.run(() => this.actividadEnOtraPestana());
+      }
     });
   }
 
@@ -91,8 +106,12 @@ export class Inactividad {
     for (const e of EVENTOS) this.doc.removeEventListener(e, this.registrar, { capture: true });
     clearInterval(this.revision);
     this.revision = undefined;
-    this.aviso?.close();
+    this.canal?.close();
+    this.canal = null;
+    // Se cierra sin respuesta: no es una decisión del usuario, así que no dispara ninguna salida
+    const aviso = this.aviso;
     this.aviso = null;
+    aviso?.close();
   }
 
   /** Público para los tests. */
@@ -100,6 +119,11 @@ export class Inactividad {
     if (this.aviso || !this.sesion.autenticado()) return;
     if (Date.now() - this.ultima < LIMITE_INACTIVIDAD_MS - AVISO_MS) return;
     this.zona.run(() => this.avisar());
+  }
+
+  private actividadEnOtraPestana(): void {
+    this.ultima = Date.now();
+    this.aviso?.close('otra-pestana');
   }
 
   private avisar(): void {
@@ -114,12 +138,18 @@ export class Inactividad {
     });
     this.aviso = aviso;
     aviso.closed.subscribe((r) => {
+      if (this.aviso !== aviso) return; // cerrado por detener()
       this.aviso = null;
-      if (r === 'seguir') {
+      if (r === 'seguir' || r === 'otra-pestana') {
         this.ultima = Date.now();
-        void this.sesion.renovar();
-      } else {
+        if (r === 'seguir') {
+          this.difundidaEn = 0;
+          this.registrar(); // las demás pestañas también siguen
+          void this.sesion.renovar();
+        }
+      } else if (r === 'salir' || r === 'tiempo') {
         this.detener();
+        // salir() avisa a las demás pestañas
         void this.sesion.salir(r === 'salir' ? 'salida' : 'inactividad');
       }
     });

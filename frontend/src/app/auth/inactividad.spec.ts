@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AVISO_MS, Inactividad, LIMITE_INACTIVIDAD_MS } from './inactividad';
+import { AVISO_MS, CANAL_ACTIVIDAD, Inactividad, LIMITE_INACTIVIDAD_MS } from './inactividad';
 import { Sesion } from './sesion';
 import { sesionDePrueba } from './sesion.pruebas';
 
@@ -60,5 +60,47 @@ describe('Cierre por inactividad', () => {
     vi.advanceTimersByTime(60_000);
     TestBed.tick();
     expect(dialogo()).toBeNull();
+  });
+
+  it('detener (p. ej. al salir del shell) cierra el aviso sin disparar otra salida', () => {
+    const salir = vi.spyOn(sesion, 'salir').mockResolvedValue();
+    vi.advanceTimersByTime(LIMITE_INACTIVIDAD_MS - AVISO_MS + 5_000);
+    TestBed.tick();
+    expect(dialogo()).not.toBeNull();
+    inactividad.detener();
+    expect(salir).not.toHaveBeenCalled();
+  });
+});
+
+describe('Inactividad entre pestañas', () => {
+  it('la actividad en otra pestaña cierra el aviso y reinicia la cuenta', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const sesion = TestBed.inject(Sesion);
+    const p = sesion.ingresar('asesor1', 'x');
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/login').flush(sesionDePrueba());
+    await p;
+    const salir = vi.spyOn(sesion, 'salir').mockResolvedValue();
+    const inactividad = TestBed.inject(Inactividad);
+    const otra = new BroadcastChannel(CANAL_ACTIVIDAD);
+    const t0 = Date.now();
+    const reloj = vi.spyOn(Date, 'now');
+    try {
+      inactividad.iniciar();
+      reloj.mockReturnValue(t0 + LIMITE_INACTIVIDAD_MS - AVISO_MS + 1_000);
+      inactividad.revisar();
+      TestBed.tick();
+      expect(dialogo()).not.toBeNull();
+
+      otra.postMessage('actividad');
+      await new Promise((r) => setTimeout(r, 20));
+      TestBed.tick();
+      expect(dialogo()).toBeNull();
+      expect(salir).not.toHaveBeenCalled();
+    } finally {
+      reloj.mockRestore();
+      otra.close();
+      inactividad.detener();
+      document.querySelectorAll('.cdk-overlay-container').forEach((n) => (n.innerHTML = ''));
+    }
   });
 });

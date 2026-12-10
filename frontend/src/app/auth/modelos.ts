@@ -45,7 +45,7 @@ export interface ContrasenaTemporal {
 
 export type TipoEvento =
   | 'INGRESO_EXITOSO' | 'INGRESO_FALLIDO' | 'CUENTA_BLOQUEADA' | 'INGRESO_RECHAZADO_POR_BLOQUEO'
-  | 'SESION_CERRADA' | 'SESION_REUTILIZADA' | 'CONTRASENA_CAMBIADA' | 'CONTRASENA_RESTABLECIDA'
+  | 'SESION_CERRADA' | 'SESION_REUTILIZADA' | 'CONTRASENA_CAMBIADA' | 'CAMBIO_CONTRASENA_FALLIDO' | 'CONTRASENA_RESTABLECIDA'
   | 'USUARIO_CREADO' | 'USUARIO_ACTUALIZADO' | 'USUARIO_DESBLOQUEADO' | 'USUARIO_INACTIVADO'
   | 'USUARIO_ACTIVADO' | 'CLIENTE_RECHAZADO';
 
@@ -57,4 +57,16 @@ export interface EventoAcceso {
   actor: string | null;
   ip: string | null;
   detalle: string | null;
+}
+
+/** Una sesión abierta del usuario (un equipo o navegador). */
+export interface SesionAbierta {
+  id: string;
+  iniciada: string;
+  ultimaActividad: string;
+  expiraEn: string;
+  ip: string | null;
+  agente: string | null;
+  /** La de este navegador. */
+  actual: boolean;
 }

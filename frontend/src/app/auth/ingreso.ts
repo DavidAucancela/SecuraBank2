@@ -18,6 +18,7 @@ const AVISOS: Record<MotivoSalida, { tono: 'info' | 'aviso' | 'exito'; texto: st
   expirada: { tono: 'info', texto: 'Su sesión expiró. Ingrese de nuevo para continuar donde estaba.' },
   inactividad: { tono: 'aviso', texto: 'Cerramos su sesión tras 15 minutos sin actividad.' },
   salida: { tono: 'exito', texto: 'Sesión cerrada. Hasta pronto.' },
+  bloqueada: { tono: 'aviso', texto: 'Por intentos fallidos con la contraseña, su cuenta quedó bloqueada 15 minutos y se cerraron sus sesiones. Si no fue usted, avise a un administrador.' },
 };
 
 @Component({

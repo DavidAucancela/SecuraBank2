@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AccesosApi } from '../auth/auth-api';
+import { resumirAgente } from '../auth/agente';
 import { TipoEvento } from '../auth/modelos';
 import { leerError } from '../core/errores';
 import { ChipEstado, Encabezado, ErrorComponent, Esqueleto, Icono, IconoSvg, Paginador, Vacio } from '../ui';
@@ -17,6 +18,7 @@ export const EVENTOS: Record<TipoEvento, [string, Tono]> = {
   SESION_CERRADA: ['Sesión cerrada', 'neutro'],
   SESION_REUTILIZADA: ['Sesión reutilizada (posible robo)', 'peligro'],
   CONTRASENA_CAMBIADA: ['Contraseña cambiada', 'info'],
+  CAMBIO_CONTRASENA_FALLIDO: ['Cambio de contraseña fallido', 'aviso'],
   CONTRASENA_RESTABLECIDA: ['Contraseña restablecida', 'info'],
   USUARIO_CREADO: ['Usuario creado', 'accion'],
   USUARIO_ACTUALIZADO: ['Usuario actualizado', 'accion'],
@@ -127,28 +129,4 @@ export class Accesos {
     this.tipo = '';
     this.aplicar();
   }
-}
-
-/**
- * En los ingresos, el detalle es el User-Agent del navegador: se muestra resumido (navegador y sistema)
- * y el texto completo queda en el title de la celda. Cualquier otro detalle se devuelve tal cual.
- */
-export function resumirAgente(texto: string): string {
-  if (!/^[\w.-]+\/\d/.test(texto)) return texto;
-  const version = (re: RegExp) => texto.match(re)?.[1]?.split('.')[0] ?? '';
-  const navegador =
-    /Edg\//.test(texto) ? `Edge ${version(/Edg\/([\d.]+)/)}`
-    : /OPR\//.test(texto) ? `Opera ${version(/OPR\/([\d.]+)/)}`
-    : /Firefox\//.test(texto) ? `Firefox ${version(/Firefox\/([\d.]+)/)}`
-    : /Chrome\//.test(texto) ? `Chrome ${version(/Chrome\/([\d.]+)/)}`
-    : /Version\/.*Safari\//.test(texto) ? `Safari ${version(/Version\/([\d.]+)/)}`
-    : texto.split(' ')[0]!.replace('/', ' ');
-  const sistema =
-    /Windows/.test(texto) ? 'Windows'
-    : /iPhone|iPad/.test(texto) ? 'iOS'
-    : /Android/.test(texto) ? 'Android'
-    : /Mac OS X/.test(texto) ? 'macOS'
-    : /Linux/.test(texto) ? 'Linux'
-    : '';
-  return sistema ? `${navegador} · ${sistema}` : navegador;
 }
