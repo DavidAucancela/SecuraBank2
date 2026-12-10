@@ -7,8 +7,8 @@ import { Boton, Icono, Vacio } from '../ui';
   template: `
     <section class="tarjeta">
       <app-vacio [icono]="icono.buscar" titulo="No encontramos esta página"
-                 mensaje="La dirección no existe o cambió. Vuelve al listado de socios para continuar.">
-        <a appBoton routerLink="/socios">Ir a socios</a>
+                 mensaje="La dirección no existe o cambió. Vuelva al inicio para continuar.">
+        <a appBoton routerLink="/">Ir al inicio</a>
       </app-vacio>
     </section>
   `,

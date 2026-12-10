@@ -69,7 +69,7 @@ Endpoints: `/api/creditos` (solicitar, listar), `/api/creditos/{id}/aprobar`, `/
 7. **Fase 6 – Calidad ✅**: errores ProblemDetail en todas las capas (incluido el gateway), Swagger/OpenAPI unificado, tests de controlador e integración con Testcontainers, Flyway.
 8. **Fase 7 – Sistema de diseño ✅**: tokens en tres capas, tema claro/oscuro, componentes propios sobre Angular CDK, layout con menú lateral y pantallas migradas.
 9. **Fase 8 – Autenticación (backend) ✅**: `servicio-auth` con JWT RS256 y JWKS, sesiones renovables con rotación, bloqueo por intentos, roles y permisos por endpoint en el gateway y los servicios, token de sistema entre servicios.
-10. **Fase 9 – Autenticación (frontend)**: login, cambio de contraseña, renovación de sesión, guardas por rol, administración de usuarios.
+10. **Fase 9 – Autenticación (frontend) ✅**: ingreso, cambio de contraseña con medidor, renovación transparente de la sesión, cierre por inactividad, guardas por rol, administración de usuarios y bitácora de accesos.
 11. **Fase 10 – Auditoría y cuatro ojos**: quién creó, aprobó y desembolsó cada crédito; quien solicita no aprueba; endpoints de resumen.
 12. **Fase 11 – Rediseño de pantallas**: inicio con indicadores, ficha 360 del socio, solicitud por pasos, bandeja de pagos pendientes, búsqueda global.
 13. **Fase 12 – Calidad del frontend**: e2e con Playwright por rol, auditoría de accesibilidad y CI en GitHub Actions.
@@ -103,8 +103,9 @@ cd frontend && npx ng serve                # http://localhost:4200
 En desarrollo, `ng serve` reenvía `/api`, `/swagger-ui` y `/v3` al gateway (`frontend/proxy.conf.json`):
 el navegador ve un solo origen, sin CORS, y la cookie de sesión funciona.
 
-Primer ingreso: usuario `admin` con la contraseña `ADMIN_CONTRASENA_INICIAL` de `.env`. Es temporal: el sistema
-exige cambiarla antes de dejar hacer cualquier otra cosa.
+Primer ingreso en http://localhost:4200: usuario `admin` con la contraseña `ADMIN_CONTRASENA_INICIAL` de `.env`.
+Es temporal: el sistema exige cambiarla antes de dejar hacer cualquier otra cosa. Después, desde
+*Administración › Usuarios* se crean los asesores; cada uno recibe una contraseña temporal que se muestra una sola vez.
 
 ## Frontend: sistema de diseño
 
@@ -162,6 +163,25 @@ así que un asesor no puede saltarse la saga registrándolos a mano. El JWKS y `
 Con la sesión del frontend o con un token en Swagger, el usuario se identifica en cada servicio por el claim `sub`
 (se usará para la auditoría de la Fase 10).
 
+**En el frontend** (`src/app/auth/`):
+- El token de acceso vive **solo en memoria** (nunca en `localStorage`, donde un script inyectado podría leerlo).
+  Al recargar la página, la sesión se recupera con la cookie de renovación antes de la primera navegación.
+- El interceptor agrega `Authorization: Bearer` y `X-Requested-With` a cada llamada a `/api`. Ante un **401** renueva
+  la sesión **una sola vez** aunque fallen varias peticiones a la vez (con rotación, dos renovaciones en paralelo
+  parecerían un robo) y repite las peticiones; si la sesión ya no es válida, vuelve al ingreso recordando la página.
+  El token se renueva solo un minuto antes de vencer, así que el 401 es la excepción.
+- **Guardas**: sin sesión, al ingreso con `?volver=` (solo rutas internas, para no servir de redirección abierta);
+  con contraseña temporal, solo la pantalla de cambio; las rutas de administración usan `canMatch` por rol, así que
+  un asesor ni siquiera descarga su código y ve una página 403. Los botones de acciones de ADMIN se ocultan al asesor,
+  pero quien decide es siempre el servidor.
+- **Ingreso**: mensajes distintos para credenciales incorrectas, cuenta bloqueada (minutos restantes), demasiados
+  intentos desde la red (cuenta regresiva de `Retry-After`) y servidor caído; aviso de Bloq Mayús.
+- **Cambio de contraseña**: las mismas reglas que el servidor, evaluadas al escribir, con medidor de fuerza.
+- **Inactividad**: tras 14 min sin teclado ni clics aparece un aviso con cuenta regresiva de 60 s (WCAG 2.2.1);
+  sin respuesta, la sesión se cierra.
+- **Administración** (solo ADMIN): usuarios (crear, editar rol, restablecer contraseña, desbloquear, inactivar) y
+  bitácora de accesos con filtros por usuario y tipo de evento.
+
 ## Documentación de la API
 
 Swagger UI unificado en http://localhost:8080/swagger-ui.html (selector auth / socios / créditos).
@@ -214,11 +234,9 @@ y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempo
 
 ## Pendientes
 
-Actualizados al cerrar la Fase 8; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
+Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
 
 ### Funcionalidad
-- **Frontend sin ingreso** (Fase 9): desde esta fase la API exige token y el frontend aún no tiene login,
-  así que todas sus pantallas reciben 401. Conviene fusionar las Fases 8 y 9 juntas.
 - **Quién hizo cada operación** (Fase 10): los servicios ya conocen al usuario (`sub` del token) pero no lo guardan;
   falta registrar quién solicitó, aprobó y desembolsó, y que quien solicita no pueda aprobar.
 - **Reconciliador con varias instancias**: si se escala `servicio-creditos`, cada réplica ejecuta el reconciliador.
@@ -228,6 +246,11 @@ Actualizados al cerrar la Fase 8; ordenados por prioridad. Entre paréntesis, la
 - **Pantalla de inicio** (Fase 11): la app abre en la lista de socios; falta un inicio con indicadores y la bandeja del asesor.
 - **Tablas anchas en móvil** (Fase 11): movimientos, cuotas y créditos se desplazan en horizontal por debajo de 600 px.
 - **Segundo factor para ADMIN**: TOTP (RFC 6238) en el ingreso de administradores.
+- **Sesiones en varias pestañas**: cada pestaña renueva por su cuenta (el margen de 15 s del servidor lo tolera) y la
+  inactividad se mide por pestaña; cerrar sesión en una no cierra las demás hasta su siguiente petición.
+  Coordinarlas con `BroadcastChannel`.
+- **Sesiones abiertas del usuario**: no hay una vista para ver y cerrar las propias sesiones en otros equipos
+  (hoy solo se cierran todas al cambiar la contraseña).
 
 ### Seguridad y operación
 - **Revocación inmediata**: un token de acceso sigue valiendo hasta 10 min después de cerrar sesión o inactivar
@@ -240,10 +263,14 @@ Actualizados al cerrar la Fase 8; ordenados por prioridad. Entre paréntesis, la
 - **Limpieza de sesiones**: `sesion_token` y `evento_acceso` crecen sin límite; tarea programada que borre tokens
   vencidos y una política de retención para la bitácora.
 - **Contraseñas filtradas**: comparar contra una lista de contraseñas comprometidas (p. ej. Pwned Passwords con k-anonimato).
+- **Intentos en el cambio de contraseña**: equivocarse en la contraseña actual al cambiarla no suma al bloqueo por intentos;
+  con una sesión robada se podrían probar contraseñas sin límite durante las 8 h que dura la sesión.
+- **Política de contraseña duplicada**: las reglas están en `PoliticaContrasena.java` y en `politica-contrasena.ts`;
+  si cambian, hay que tocar las dos (o exponerlas en un endpoint).
 - **CI** (Fase 12): no hay pipeline. Falta un workflow que ejecute `mvn test` (necesita Docker por Testcontainers),
   `ng test`/`ng build` y el script de contraste en cada PR.
-- **Tests del frontend** (Fase 12): hay tests de lógica y de los componentes base de `ui/` y el layout.
-  Faltan tests de las pantallas, un e2e del flujo socio → cuenta → crédito → desembolso → pago y una auditoría con axe.
+- **Tests del frontend** (Fase 12): hay tests de lógica, de los componentes base de `ui/`, del layout y de la
+  autenticación (sesión, interceptor, guardas, inactividad). Faltan tests de las pantallas, un e2e del flujo socio → cuenta → crédito → desembolso → pago y una auditoría con axe.
 - **Trazabilidad**: propagar un id de correlación desde el gateway a los servicios y a los logs
   (Micrometer Tracing) para seguir una saga de punta a punta.
 - **Java 21 local**: los tests requieren JDK 21; sin él, ejecutar Maven en el contenedor `maven:3.9-eclipse-temurin-21`.
