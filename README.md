@@ -131,7 +131,7 @@ python3 railway/sembrar_demo.py https://<dominio>   # datos de prueba (idempoten
 - **Secretos**: `railway/generar-secretos.sh` los crea en `railway/.secretos` y `railway/.clave-jwt.pem` (ignorados por git y por
   la subida; modo 600) y el script los pasa por entrada estándar, sin mostrarlos. Incluyen la clave RSA fija de los tokens
   (`AUTH_CLAVE_PRIVADA`), así que un reinicio no cierra las sesiones. Las contraseñas del administrador y de las cuentas demo
-  quedan en `railway/.demo-usuarios`.
+  quedan en `railway/.demo-usuarios.<destino>` (un archivo por destino).
 - **Datos de prueba**: `AUTH_INVITADO=true` activa el botón de invitado y `REGLA_ANTIGUEDAD_MESES=0` deja aprobar socios recién
   creados. El sembrador crea 8 socios con cuenta, 3 créditos desembolsados (con pagos), 1 aprobado, 2 por aprobar (uno de
   ellos solicitado por el supervisor demo, para ver el «cuatro ojos») y 1 rechazado, con dos asesores demo.

@@ -5,12 +5,11 @@ créditos en todos los estados. Es idempotente: si ya hay socios, no hace nada.
 Uso:  python3 railway/sembrar_demo.py https://<dominio>
 
 Lee la contraseña temporal del administrador de railway/.secretos y guarda las contraseñas definitivas de las cuentas que
-crea en railway/.demo-usuarios (solo lectura del propietario). No imprime contraseñas.
+crea en railway/.demo-usuarios.<destino> (un archivo por destino, solo lectura del propietario). No imprime contraseñas.
 """
 import json, os, secrets, stat, sys, urllib.error, urllib.request
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
-ARCHIVO = os.path.join(RAIZ, ".demo-usuarios")
 PALABRAS = ["cedro", "lago", "brisa", "trigo", "nube", "faro", "roble", "mirlo", "cobre", "musgo", "ladera", "arrayan"]
 
 
@@ -21,6 +20,8 @@ def base():
 
 
 BASE = base()
+# Un archivo de contraseñas por destino: sembrar una copia local no debe pisar las del despliegue (y al revés)
+ARCHIVO = os.path.join(RAIZ, ".demo-usuarios." + "".join(c if c.isalnum() else "-" for c in BASE.split("//", 1)[-1]))
 
 
 def llamar(metodo, ruta, token=None, cuerpo=None, esperar=(200, 201, 204)):
@@ -155,7 +156,7 @@ def main():
     llamar("PATCH", f"/api/creditos/{rechazado}/rechazar", supervisor, {"motivo": "La cuota supera la capacidad de pago declarada"})
 
     print(f"Sembrados {len(SOCIOS)} socios con cuenta, {len(desembolsados)} créditos desembolsados, 1 aprobado, 2 por aprobar y 1 rechazado.")
-    print("Las contraseñas de admin, asesora.demo y supervisor.demo están en railway/.demo-usuarios")
+    print("Las contraseñas de admin, asesora.demo y supervisor.demo están en railway/.demo-usuarios.*")
 
 
 if __name__ == "__main__":
