@@ -41,6 +41,17 @@ public class SesionController {
         return conSesion(service.ingresar(req.usuario(), req.contrasena(), ClienteHttp.de(http)));
     }
 
+    /** El frontend consulta si debe mostrar el botón de invitado. */
+    @GetMapping("/invitado")
+    public java.util.Map<String, Boolean> invitadoDisponible() {
+        return java.util.Map.of("habilitado", service.invitadoHabilitado());
+    }
+
+    @PostMapping("/invitado")
+    public ResponseEntity<SesionResponse> ingresarComoInvitado(HttpServletRequest http) {
+        return conSesion(service.ingresarComoInvitado(ClienteHttp.de(http)));
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<?> renovar(HttpServletRequest http) {
         if (http.getHeader(CABECERA_AJAX) == null) return sinCabeceraAjax();

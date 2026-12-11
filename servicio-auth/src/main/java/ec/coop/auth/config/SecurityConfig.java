@@ -41,7 +41,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
-                                "/oauth2/token").permitAll()
+                                "/api/auth/invitado", "/oauth2/token").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/invitado").permitAll()
                         .requestMatchers("/.well-known/jwks.json", "/error", "/actuator/health/**", "/actuator/info",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Accesibles también con la contraseña temporal (token sin roles)

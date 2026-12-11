@@ -5,6 +5,7 @@ import ec.coop.auth.acceso.TipoEvento;
 import ec.coop.auth.common.*;
 import ec.coop.auth.config.AuthProperties;
 import ec.coop.auth.usuario.PoliticaContrasena;
+import ec.coop.auth.usuario.Rol;
 import ec.coop.auth.usuario.Usuario;
 import ec.coop.auth.usuario.UsuarioRepository;
 import ec.coop.auth.sesion.dto.UsuarioSesion;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -96,6 +98,25 @@ public class AutenticacionService {
     }
 
     /**
+     * Ingreso del invitado: sin contraseña, solo lectura y con una sesión corta (que la renovación no extiende).
+     * Si no está habilitado responde como si el recurso no existiera.
+     */
+    public Sesion ingresarComoInvitado(ClienteHttp cliente) {
+        var cfg = props.invitado();
+        if (!cfg.habilitado()) throw new RecursoNoEncontradoException("El acceso de invitado no está habilitado");
+        Instant ahora = clock.instant();
+        Usuario u = usuarios.buscarParaIngreso(cfg.usuario()).filter(Usuario::isActivo)
+                .filter(x -> x.getRoles().equals(Set.of(Rol.INVITADO)))
+                .orElseThrow(() -> new RecursoNoEncontradoException("El acceso de invitado no está disponible"));
+        accesos.registrar(TipoEvento.INGRESO_INVITADO, u.getUsuario(), null, cliente.ip(), cliente.agente());
+        return abrir(u, UUID.randomUUID().toString(), ahora.plus(cfg.sesionTtl()), cliente, ahora);
+    }
+
+    public boolean invitadoHabilitado() {
+        return props.invitado().habilitado();
+    }
+
+    /**
      * Rota el token de renovación: el presentado queda usado y se entrega uno nuevo de la misma familia.
      * Si llega uno ya usado (fuera del margen de gracia) es señal de robo: se revoca toda la familia.
      */
@@ -139,6 +160,9 @@ public class AutenticacionService {
         Instant ahora = clock.instant();
         Usuario u = usuarios.buscarParaModificar(usuarioId).filter(Usuario::isActivo)
                 .orElseThrow(SesionInvalidaException::new);
+        if (u.getRoles().contains(Rol.INVITADO)) {
+            throw new ReglaNegocioException("La cuenta de invitado no tiene contraseña que cambiar");
+        }
         if (u.bloqueado(ahora)) throw new CuentaBloqueadaException(u.minutosDeBloqueo(ahora));
         if (!encoder.matches(actual, u.getContrasenaHash())) {
             int maximo = props.bloqueo().intentos();

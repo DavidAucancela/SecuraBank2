@@ -58,6 +58,14 @@
       }
     </header>
 
+    @if (sesion.esInvitado()) {
+      <div class="banner-invitado" role="status">
+        <svg [appIcono]="icono.soloLectura" size="16"></svg>
+        <span><b>Modo invitado</b> · solo lectura, con datos de prueba. La sesión dura poco y no se puede modificar nada.</span>
+        <button type="button" class="banner-salir" (click)="salir()">Salir</button>
+      </div>
+    }
+
     <main id="contenido" tabindex="-1">
       <router-outlet />
     </main>
@@ -88,13 +96,15 @@
       </div>
       <div class="menu-separador" role="separator"></div>
     }
-    <a class="menu-item" cdkMenuItem routerLink="/cambiar-contrasena" [queryParams]="{ volver: urlActual() }">
-      <svg [appIcono]="icono.llave" size="16"></svg><span>Cambiar contraseña</span>
-    </a>
-    <a class="menu-item" cdkMenuItem routerLink="/sesiones">
-      <svg [appIcono]="icono.computador" size="16"></svg><span>Sesiones abiertas</span>
-    </a>
-    <div class="menu-separador" role="separator"></div>
+    @if (!sesion.esInvitado()) {
+      <a class="menu-item" cdkMenuItem routerLink="/cambiar-contrasena" [queryParams]="{ volver: urlActual() }">
+        <svg [appIcono]="icono.llave" size="16"></svg><span>Cambiar contraseña</span>
+      </a>
+      <a class="menu-item" cdkMenuItem routerLink="/sesiones">
+        <svg [appIcono]="icono.computador" size="16"></svg><span>Sesiones abiertas</span>
+      </a>
+      <div class="menu-separador" role="separator"></div>
+    }
     <button class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="salir()">
       <svg [appIcono]="icono.salir" size="16"></svg><span>Cerrar sesión</span>
     </button>

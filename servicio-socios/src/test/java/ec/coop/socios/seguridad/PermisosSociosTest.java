@@ -49,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PermisosSociosTest {
 
     /** SIN_ROLES: token de quien aún no cambió la contraseña temporal. */
-    enum Perfil { ADMIN, ASESOR, SISTEMA, SIN_ROLES }
+    enum Perfil { ADMIN, ASESOR, SISTEMA, INVITADO, SIN_ROLES }
 
     static final String SOCIO = """
             {"cedula":"1710034065","nombres":"Ana","apellidos":"Pérez","ingresosMensuales":1000}""";
@@ -83,17 +83,17 @@ class PermisosSociosTest {
 
     @ParameterizedTest(name = "{0} {1} {3} → {4}")
     @CsvSource(delimiter = '|', textBlock = """
-            GET    | /api/socios                     |                 |                    | ADMIN,ASESOR,SISTEMA
-            GET    | /api/socios/1                   |                 |                    | ADMIN,ASESOR,SISTEMA
-            GET    | /api/socios/cedula/1710034065   |                 |                    | ADMIN,ASESOR,SISTEMA
+            GET    | /api/socios                     |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/socios/1                   |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/socios/cedula/1710034065   |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
             POST   | /api/socios                     | SOCIO           |                    | ADMIN,ASESOR
             PUT    | /api/socios/1                   | SOCIO_EDITADO   |                    | ADMIN,ASESOR
             DELETE | /api/socios/1                   |                 |                    | ADMIN
             PATCH  | /api/socios/1/activar           |                 |                    | ADMIN
             POST   | /api/cuentas                    | ABRIR           |                    | ADMIN,ASESOR
-            GET    | /api/cuentas?socioId=1          |                 |                    | ADMIN,ASESOR,SISTEMA
-            GET    | /api/cuentas/1                  |                 |                    | ADMIN,ASESOR,SISTEMA
-            GET    | /api/cuentas/1/movimientos      |                 |                    | ADMIN,ASESOR,SISTEMA
+            GET    | /api/cuentas?socioId=1          |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/cuentas/1                  |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
+            GET    | /api/cuentas/1/movimientos      |                 |                    | ADMIN,ASESOR,SISTEMA,INVITADO
             PATCH  | /api/cuentas/1/cerrar           |                 |                    | ADMIN
             POST   | /api/cuentas/1/depositos        | OPERACION       | DEPOSITO           | ADMIN,ASESOR
             POST   | /api/cuentas/1/retiros          | OPERACION       | RETIRO             | ADMIN,ASESOR

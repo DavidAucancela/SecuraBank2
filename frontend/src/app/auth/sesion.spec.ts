@@ -30,6 +30,33 @@ describe('Sesion', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain(sesion.token()!);
   });
 
+  it('el invitado entra sin credenciales, solo puede consultar y el botón depende de lo que habilite el servidor', async () => {
+    const disponible = sesion.invitadoDisponible();
+    http.expectOne({ method: 'GET', url: '/api/auth/invitado' }).flush({ habilitado: true });
+    expect(await disponible).toBe(true);
+
+    const apagado = sesion.invitadoDisponible();
+    http.expectOne('/api/auth/invitado').flush(null, { status: 500, statusText: 'Error' });
+    expect(await apagado).toBe(false);   // ante un fallo, no se ofrece
+
+    const entrada = sesion.ingresarInvitado();
+    const req = http.expectOne({ method: 'POST', url: '/api/auth/invitado' });
+    expect(req.request.body).toBeNull();   // sin usuario ni contraseña
+    req.flush(sesionDePrueba({ usuario: 'invitado', nombre: 'Invitado', roles: ['INVITADO'] }));
+    await entrada;
+    expect(sesion.esInvitado()).toBe(true);
+    expect(sesion.puedeOperar()).toBe(false);
+    expect(sesion.esAdmin()).toBe(false);
+  });
+
+  it('un asesor y un administrador sí pueden operar', async () => {
+    const p = sesion.ingresar('x', 'y');
+    http.expectOne('/api/auth/login').flush(sesionDePrueba({ roles: ['ASESOR'] }));
+    await p;
+    expect(sesion.puedeOperar()).toBe(true);
+    expect(sesion.esInvitado()).toBe(false);
+  });
+
   it('varias renovaciones simultáneas comparten una sola llamada (la rotación no las confunde con un robo)', async () => {
     const a = sesion.renovar();
     const b = sesion.renovar();

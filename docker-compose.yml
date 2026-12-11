@@ -31,6 +31,8 @@ services:
       AUTH_CLAVE_PRIVADA: ${AUTH_CLAVE_PRIVADA:-}
       # http://localhost es contexto seguro para el navegador: la cookie Secure funciona sin HTTPS en desarrollo
       AUTH_COOKIE_SEGURA: "true"
+      # Botón «Entrar como invitado» (solo lectura): apagado salvo en demostraciones con datos de prueba
+      AUTH_INVITADO: ${AUTH_INVITADO:-false}
     depends_on:
       mysql-esquemas: { condition: service_completed_successfully }
 

@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { conRol, conSesion, rutaSegura, soloAutenticado, soloInvitado } from './guardas';
+import { conRol, conSesion, rutaSegura, soloAutenticado, soloOperadores, soloSinSesion } from './guardas';
 import { UsuarioSesion } from './modelos';
 import { Sesion } from './sesion';
 import { sesionDePrueba } from './sesion.pruebas';
@@ -18,12 +18,13 @@ describe('Guardas de rutas', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
         provideRouter([
-          { path: 'ingresar', canMatch: [soloInvitado], component: Pagina },
+          { path: 'ingresar', canMatch: [soloSinSesion], component: Pagina },
           { path: 'cambiar-contrasena', canActivate: [conSesion], component: Pagina },
           {
             path: '', canActivateChild: [soloAutenticado],
             children: [
               { path: 'socios', component: Pagina },
+              { path: 'socios/nuevo', canActivate: [soloOperadores], component: Pagina },
               { path: 'admin', canMatch: [conRol('ADMIN')], children: [{ path: 'usuarios', component: Pagina }] },
               { path: 'sin-permiso', component: Pagina },
               { path: '', component: Pagina },
@@ -65,6 +66,18 @@ describe('Guardas de rutas', () => {
   it('el administrador entra a administración', async () => {
     const admin = await preparar({ roles: ['ADMIN'] });
     expect(await admin.ir('/admin/usuarios')).toBe('/admin/usuarios');
+  });
+
+  it('el invitado consulta pero no entra a las pantallas que escriben ni a administración', async () => {
+    const invitado = await preparar({ roles: ['INVITADO'] });
+    expect(await invitado.ir('/socios')).toBe('/socios');
+    expect(await invitado.ir('/socios/nuevo')).toBe('/sin-permiso');
+    expect(await invitado.ir('/admin/usuarios')).toBe('/sin-permiso');
+  });
+
+  it('el asesor sí entra a las pantallas de alta y edición', async () => {
+    const asesor = await preparar({ roles: ['ASESOR'] });
+    expect(await asesor.ir('/socios/nuevo')).toBe('/socios/nuevo');
   });
 
   it('?volver= solo acepta rutas internas', () => {

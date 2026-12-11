@@ -22,14 +22,14 @@ public class CreditoController {
     private final ec.coop.creditos.pago.PagoService pagoService;
 
     @PostMapping("/simulacion")
-    @PreAuthorize(Permisos.OPERACION)
+    @PreAuthorize(Permisos.CALCULO)
     public TablaResponse simular(@Valid @RequestBody SimulacionRequest req) {
         return service.simular(req);
     }
 
     /** Evalúa las reglas sin registrar la solicitud. */
     @PostMapping("/evaluacion")
-    @PreAuthorize(Permisos.OPERACION)
+    @PreAuthorize(Permisos.CALCULO)
     public EvaluacionPreviaResponse evaluar(@Valid @RequestBody SolicitudCreditoRequest req) {
         return service.evaluarPrevia(req);
     }

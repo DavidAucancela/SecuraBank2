@@ -49,7 +49,7 @@ type TipoOperacion = 'depositos' | 'retiros';
           <p class="pie mono">Nº {{ c.numeroCuenta }}</p>
         </section>
 
-        @if (c.estado === 'ACTIVA') {
+        @if (c.estado === 'ACTIVA' && puedeOperar()) {
           <form class="tarjeta operacion" novalidate (submit)="operar($event)">
             <div class="tarjeta-cabecera">
               <h2>Nueva operación</h2>
@@ -157,6 +157,7 @@ export class CuentaDetalle {
   id = input.required<string>();
   private api = inject(CuentasApi);
   protected esAdmin = inject(Sesion).esAdmin;
+  protected puedeOperar = inject(Sesion).puedeOperar;
   private avisos = inject(Avisos);
   private confirmacion = inject(Confirmacion);
   protected icono = Icono;

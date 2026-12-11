@@ -24,6 +24,8 @@ import java.util.Set;
  */
 @Slf4j
 @Component
+// Antes que InvitadoInicial: el administrador solo se crea si aún no hay ningún usuario
+@org.springframework.core.annotation.Order(1)
 @RequiredArgsConstructor
 public class AdminInicial implements ApplicationRunner {
 

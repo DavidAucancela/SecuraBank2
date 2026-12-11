@@ -1,5 +1,5 @@
 /** Roles de las personas. ADMIN puede todo lo de ASESOR. */
-export type Rol = 'ADMIN' | 'ASESOR';
+export type Rol = 'ADMIN' | 'ASESOR' | 'INVITADO';
 
 export interface UsuarioSesion {
   id: number;

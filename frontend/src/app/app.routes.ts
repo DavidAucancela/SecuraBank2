@@ -1,13 +1,13 @@
 import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
-import { conRol, conSesion, soloAutenticado, soloInvitado } from './auth/guardas';
+import { conRol, conSesion, soloAutenticado, soloOperadores, soloSinSesion } from './auth/guardas';
 import { Shell } from './layout/shell';
 
 export const routes: Routes = [
   {
     path: 'ingresar',
     title: 'Ingresar · SecuraBank',
-    canMatch: [soloInvitado],
+    canMatch: [soloSinSesion],
     loadComponent: () => import('./auth/ingreso').then((m) => m.Ingreso),
   },
   {
@@ -24,9 +24,9 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'socios' },
       { path: 'socios', title: 'Socios · SecuraBank', loadComponent: () => import('./socios/socios-lista').then((m) => m.SociosLista) },
-      { path: 'socios/nuevo', title: 'Nuevo socio · SecuraBank', loadComponent: () => import('./socios/socio-form').then((m) => m.SocioForm) },
+      { path: 'socios/nuevo', title: 'Nuevo socio · SecuraBank', canActivate: [soloOperadores], loadComponent: () => import('./socios/socio-form').then((m) => m.SocioForm) },
       { path: 'socios/:id', title: 'Socio · SecuraBank', loadComponent: () => import('./socios/socio-detalle').then((m) => m.SocioDetalle) },
-      { path: 'socios/:id/editar', title: 'Editar socio · SecuraBank', loadComponent: () => import('./socios/socio-form').then((m) => m.SocioForm) },
+      { path: 'socios/:id/editar', title: 'Editar socio · SecuraBank', canActivate: [soloOperadores], loadComponent: () => import('./socios/socio-form').then((m) => m.SocioForm) },
       { path: 'cuentas/:id', title: 'Cuenta · SecuraBank', loadComponent: () => import('./cuentas/cuenta-detalle').then((m) => m.CuentaDetalle) },
       { path: 'creditos', title: 'Créditos · SecuraBank', loadComponent: () => import('./creditos/creditos-lista').then((m) => m.CreditosLista) },
       { path: 'creditos/nuevo', title: 'Solicitud de crédito · SecuraBank', loadComponent: () => import('./creditos/credito-solicitud').then((m) => m.CreditoSolicitud) },

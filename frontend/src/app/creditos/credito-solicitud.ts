@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { IconoSvg } from '../ui/icono';
 import { firstValueFrom, switchMap, timer } from 'rxjs';
 import { CreditosApi, CuentasApi, SociosApi } from '../core/api';
+import { Sesion } from '../auth/sesion';
 import { ErrorApi, leerError } from '../core/errores';
 import { Cuenta, Metodo, Socio } from '../core/modelos';
 import {
@@ -125,9 +126,13 @@ import { TablaAmortizacion } from './tabla-amortizacion';
             } @else if (evaluacion.error()) {
               <p class="nota">No se pudo evaluar de antemano; las reglas se evaluarán al registrar.</p>
             }
-            <button appBoton bloque tamano="lg" type="button" [disabled]="!puedeSolicitar()" [cargando]="enviando()" (click)="solicitar()">
-              <svg [appIcono]="icono.enviar" size="18"></svg>Registrar solicitud
-            </button>
+            @if (puedeOperar()) {
+              <button appBoton bloque tamano="lg" type="button" [disabled]="!puedeSolicitar()" [cargando]="enviando()" (click)="solicitar()">
+                <svg [appIcono]="icono.enviar" size="18"></svg>Registrar solicitud
+              </button>
+            } @else {
+              <p class="nota">Modo invitado: puede simular y ver la evaluación, pero no registrar solicitudes.</p>
+            }
             @if (!socio()) { <p class="nota">Busca al socio para poder registrar la solicitud.</p> }
           </div>
         } @else if (!simulacion.isLoading()) {
@@ -175,6 +180,7 @@ export class CreditoSolicitud implements OnInit {
   private sociosApi = inject(SociosApi);
   private cuentasApi = inject(CuentasApi);
   private router = inject(Router);
+  protected puedeOperar = inject(Sesion).puedeOperar;
   private avisos = inject(Avisos);
   private confirmacion = inject(Confirmacion);
   protected icono = Icono;

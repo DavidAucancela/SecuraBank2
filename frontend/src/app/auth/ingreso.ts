@@ -91,6 +91,15 @@ const AVISOS: Record<MotivoSalida, { tono: 'info' | 'aviso' | 'exito'; texto: st
             <svg [appIcono]="icono.ingresar" size="18"></svg>Ingresar
           </button>
           <p class="ayuda">¿Olvidó su contraseña? Pida a un administrador que la restablezca.</p>
+
+          @if (invitadoDisponible()) {
+            <div class="separador" role="separator"><span>o</span></div>
+            <button appBoton type="button" variante="secundario" tamano="lg" bloque [cargando]="entrandoInvitado()"
+                    [disabled]="enviando() || esperaSegundos() > 0" (click)="ingresarInvitado()">
+              <svg [appIcono]="icono.soloLectura" size="18"></svg>Entrar como invitado
+            </button>
+            <p class="ayuda">Solo lectura, con datos de prueba. No necesita usuario ni contraseña.</p>
+          }
         </form>
       </main>
     </div>
@@ -120,6 +129,8 @@ const AVISOS: Record<MotivoSalida, { tono: 'info' | 'aviso' | 'exito'; texto: st
     .mayus:empty { display: none; }
     .mayus { display: flex; align-items: center; gap: var(--esp-1); margin-top: calc(-1 * var(--esp-2));
       font-size: var(--texto-xs); color: var(--aviso-texto); font-weight: var(--peso-medio); }
+    .separador { display: flex; align-items: center; gap: var(--esp-3); color: var(--texto-tenue); font-size: var(--texto-sm); }
+    .separador::before, .separador::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
     .ayuda { font-size: var(--texto-sm); color: var(--texto-tenue); text-align: center; }
     .logo-movil { display: none; align-items: center; gap: var(--esp-2); font-weight: var(--peso-semi); color: var(--accion); }
     @media (max-width: 900px) {
@@ -146,6 +157,9 @@ export class Ingreso {
   protected visible = signal(false);
   protected mayus = new DetectorMayusculas();
   protected enviando = signal(false);
+  protected entrandoInvitado = signal(false);
+  /** El botón de invitado solo aparece si el servidor lo habilitó (demostraciones con datos de prueba). */
+  protected invitadoDisponible = signal(false);
   protected problema = signal<Problema | null>(null);
   private ahora = signal(Date.now());
 
@@ -160,6 +174,21 @@ export class Ingreso {
   constructor() {
     const t = setInterval(() => { if (this.problema()?.tipo === 'demasiados') this.ahora.set(Date.now()); }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));
+    void this.sesion.invitadoDisponible().then((v) => this.invitadoDisponible.set(v));
+  }
+
+  async ingresarInvitado(): Promise<void> {
+    this.entrandoInvitado.set(true);
+    this.problema.set(null);
+    try {
+      await this.sesion.ingresarInvitado();
+      await this.router.navigateByUrl(rutaSegura(this.volver()));
+    } catch (err) {
+      this.problema.set(clasificar(err));
+      this.ahora.set(Date.now());
+    } finally {
+      this.entrandoInvitado.set(false);
+    }
   }
 
   async ingresar(e: Event): Promise<void> {

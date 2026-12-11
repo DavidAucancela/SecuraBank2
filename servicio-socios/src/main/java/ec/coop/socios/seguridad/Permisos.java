@@ -7,7 +7,7 @@ package ec.coop.socios.seguridad;
 public final class Permisos {
 
     /** Consultas. */
-    public static final String LECTURA = "hasAnyRole('ASESOR','ADMIN','SISTEMA')";
+    public static final String LECTURA = "hasAnyRole('ASESOR','ADMIN','SISTEMA','INVITADO')";
     /** Operación diaria de ventanilla y crédito. */
     public static final String OPERACION = "hasAnyRole('ASESOR','ADMIN')";
     /** Acciones de alto impacto: inactivar socios, cerrar cuentas. */

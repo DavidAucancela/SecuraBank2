@@ -18,6 +18,7 @@ public record AuthProperties(
         Cookie cookie,
         Bloqueo bloqueo,
         Admin admin,
+        Invitado invitado,
         List<Cliente> clientes
 ) {
     public record Cookie(String nombre, String ruta, boolean segura) {}
@@ -25,6 +26,17 @@ public record AuthProperties(
     public record Bloqueo(int intentos, Duration duracion) {}
 
     public record Admin(String usuario, String nombre, String contrasenaInicial) {}
+
+    /**
+     * Acceso de solo lectura sin contraseña, para mostrar el sistema con datos de prueba. Apagado por defecto:
+     * el invitado ve socios y créditos, así que solo se activa donde no hay datos reales.
+     */
+    public record Invitado(boolean habilitado, String usuario, Duration sesionTtl) {
+        public Invitado {
+            usuario = usuario == null || usuario.isBlank() ? "invitado" : usuario.trim().toLowerCase(java.util.Locale.ROOT);
+            sesionTtl = sesionTtl == null ? Duration.ofMinutes(30) : sesionTtl;
+        }
+    }
 
     /** Al sobrescribir un elemento de la lista por propiedades se reemplaza entero: se exige id y roles. */
     public record Cliente(String id, String secreto, List<String> roles) {
@@ -37,5 +49,6 @@ public record AuthProperties(
 
     public AuthProperties {
         clientes = clientes == null ? List.of() : List.copyOf(clientes);
+        invitado = invitado == null ? new Invitado(false, null, null) : invitado;
     }
 }

@@ -103,6 +103,14 @@ class AuthIntegracionTest {
         renovar(sesion(cambio)).andExpect(status().isOk());
     }
 
+    // ---------- Invitado ----------
+
+    @Test
+    void elAccesoDeInvitadoEstaApagadoPorDefecto() throws Exception {
+        mvc.perform(get("/api/auth/invitado")).andExpect(status().isOk()).andExpect(jsonPath("$.habilitado").value(false));
+        mvc.perform(post("/api/auth/invitado")).andExpect(status().isNotFound());
+    }
+
     // ---------- Renovación ----------
 
     @Test

@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IconoSvg } from '../ui/icono';
+import { Sesion } from '../auth/sesion';
 import { SociosApi } from '../core/api';
 import { ErrorApi, leerError } from '../core/errores';
 import { EstadoSocio } from '../core/modelos';
@@ -13,9 +14,11 @@ import { Avatar, Boton, ChipEstado, Encabezado, ErrorComponent, Esqueleto, Icono
   imports: [FormsModule, RouterLink, DatePipe, IconoSvg, Avatar, Boton, ChipEstado, Encabezado, ErrorComponent, Esqueleto, Paginador, Vacio],
   template: `
     <app-encabezado titulo="Socios" subtitulo="Personas registradas en la cooperativa, con sus cuentas y créditos.">
-      <a appBoton acciones routerLink="/socios/nuevo">
-        <svg [appIcono]="icono.nuevoSocio" size="18"></svg>Nuevo socio
-      </a>
+      @if (puedeOperar()) {
+        <a appBoton acciones routerLink="/socios/nuevo">
+          <svg [appIcono]="icono.nuevoSocio" size="18"></svg>Nuevo socio
+        </a>
+      }
     </app-encabezado>
 
     <section class="tarjeta">
@@ -80,6 +83,7 @@ import { Avatar, Boton, ChipEstado, Encabezado, ErrorComponent, Esqueleto, Icono
 export class SociosLista {
   private api = inject(SociosApi);
   private router = inject(Router);
+  protected puedeOperar = inject(Sesion).puedeOperar;
   protected icono = Icono;
   protected opciones: { valor: EstadoSocio | ''; etiqueta: string }[] = [
     { valor: '', etiqueta: 'Todos' }, { valor: 'ACTIVO', etiqueta: 'Activos' }, { valor: 'INACTIVO', etiqueta: 'Inactivos' },
