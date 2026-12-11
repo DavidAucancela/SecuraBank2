@@ -68,6 +68,16 @@ public class Credito {
     @Column(name = "fecha_desembolso")
     private java.time.LocalDate fechaDesembolso;
 
+    /** Quién solicitó, resolvió (aprobó o rechazó) y desembolsó: el registro de «cuatro ojos». */
+    @Column(name = "solicitado_por", length = 50, updatable = false)
+    private String solicitadoPor;
+
+    @Column(name = "resuelto_por", length = 50)
+    private String resueltoPor;
+
+    @Column(name = "desembolsado_por", length = 50)
+    private String desembolsadoPor;
+
     /** Bloqueo optimista: si dos asesores resuelven el mismo crédito a la vez, uno recibe 409. */
     @Version
     private long version;

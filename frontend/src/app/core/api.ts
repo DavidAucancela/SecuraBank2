@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Credito, Cuenta, Cuota, EstadoCredito, EstadoSocio, Movimiento, Pagina, Pago, Producto,
+  EvaluacionPrevia, ResumenCreditos, Credito, Cuenta, Cuota, EstadoCredito, EstadoSocio, Movimiento, Pagina, Pago, Producto,
   Simulacion, Socio, SocioForm, Solicitud, Tabla,
 } from './modelos';
 
@@ -49,6 +49,9 @@ export class CreditosApi {
   productos() { return this.http.get<Producto[]>(`${API}/productos`); }
   simular(s: Simulacion) { return this.http.post<Tabla>(`${API}/creditos/simulacion`, s); }
   solicitar(s: Solicitud) { return this.http.post<Credito>(`${API}/creditos`, s); }
+  /** Evalúa las reglas sin registrar la solicitud. */
+  evaluar(s: Solicitud) { return this.http.post<EvaluacionPrevia>(`${API}/creditos/evaluacion`, s); }
+  resumen() { return this.http.get<ResumenCreditos>(`${API}/creditos/resumen`); }
   listar(page = 0, socioId?: number | null, estado?: EstadoCredito | '') {
     return this.http.get<Pagina<Credito>>(`${API}/creditos`, { params: params({ page, size: 20, socioId, estado }) });
   }

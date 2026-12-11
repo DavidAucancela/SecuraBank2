@@ -4,11 +4,15 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "movimiento")
 @Getter
 @Setter
@@ -45,4 +49,9 @@ public class Movimiento {
 
     @Column(nullable = false, updatable = false)
     private Instant fecha;
+
+    /** Quién hizo la operación; en los movimientos de créditos, la persona a nombre de quien actuó el servicio. */
+    @CreatedBy
+    @Column(name = "registrado_por", length = 50, updatable = false)
+    private String registradoPor;
 }

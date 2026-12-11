@@ -63,6 +63,8 @@ public class SocioService {
         s.setEmail(req.email());
         s.setTelefono(req.telefono());
         s.setIngresosMensuales(req.ingresosMensuales());
+        // flush: la auditoría de JPA llena modificado_por al escribir, y la respuesta debe mostrarlo ya
+        repo.saveAndFlush(s);
         return SocioResponse.de(s);
     }
 
@@ -76,6 +78,7 @@ public class SocioService {
     public SocioResponse activar(Long id) {
         Socio s = buscar(id);
         s.setEstado(EstadoSocio.ACTIVO);
+        repo.saveAndFlush(s);
         return SocioResponse.de(s);
     }
 

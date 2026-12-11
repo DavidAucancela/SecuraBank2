@@ -17,4 +17,8 @@ public interface CreditoRepository extends JpaRepository<Credito, Long> {
               and (:estado is null or c.estado = :estado)
             """)
     Page<Credito> buscar(Long socioId, EstadoCredito estado, Pageable pageable);
+
+    /** Por estado: cantidad y suma de montos. */
+    @Query("select c.estado, count(c), coalesce(sum(c.monto), 0) from Credito c group by c.estado")
+    java.util.List<Object[]> totalesPorEstado();
 }

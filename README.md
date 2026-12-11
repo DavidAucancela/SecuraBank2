@@ -167,7 +167,22 @@ con HTTP Basic) y lo reutiliza hasta que está por vencer. Socios solo acepta de
 así que un asesor no puede saltarse la saga registrándolos a mano. El JWKS y `/oauth2/token` no pasan por el gateway.
 
 Con la sesión del frontend o con un token en Swagger, el usuario se identifica en cada servicio por el claim `sub`
-(se usará para la auditoría de la Fase 10).
+(es lo que la Fase 10 guarda como autor de cada operación, ver abajo).
+
+### Auditoría y «cuatro ojos» (Fase 10)
+- **Quién hizo qué**, guardado en la base (migraciones `V3__auditoria_quien_hizo_que.sql`, `NULL` en lo anterior: no se
+  inventa un autor): en créditos, `solicitadoPor`, `resueltoPor` (aprobó o rechazó), `desembolsadoPor` y, en cada pago,
+  `registradoPor`; en socios, `creadoPor` y `modificadoPor` (socio), `abiertaPor` (cuenta) y `registradoPor` (movimiento).
+  El detalle del crédito muestra el autor de cada paso del recorrido.
+- **Quien solicita no aprueba**: aprobar un crédito que uno mismo solicitó responde 422, también a un ADMIN (el botón se
+  deshabilita con la explicación). Rechazarlo sí, equivale a retirar la solicitud. Los créditos anteriores a la auditoría
+  no tienen solicitante y no se restringen.
+- **Los movimientos quedan a nombre de la persona**, no del servicio: al desembolsar o cobrar, `servicio-creditos` envía
+  `X-Actor` con el usuario y socios solo lo acepta de un token con rol SISTEMA (un asesor no puede hacerse pasar por
+  otro). Sin cabecera, p. ej. el reconciliador, el autor es el propio servicio.
+- **Endpoints nuevos** (créditos): `POST /api/creditos/evaluacion` evalúa las reglas sin guardar nada (la solicitud lo usa
+  para avisar antes de registrar) y `GET /api/creditos/resumen` entrega créditos por estado, cartera vigente, monto por
+  decidir y pagos pendientes (los usa el inicio de la Fase 11).
 
 **En el frontend** (`src/app/auth/`):
 - El token de acceso vive **solo en memoria** (nunca en `localStorage`, donde un script inyectado podría leerlo).
@@ -250,8 +265,10 @@ y los completa repitiendo los pasos 2 y 3. Es seguro porque el débito es idempo
 Actualizados al cerrar la Fase 9; ordenados por prioridad. Entre paréntesis, la fase que lo resuelve.
 
 ### Funcionalidad
-- **Quién hizo cada operación** (Fase 10): los servicios ya conocen al usuario (`sub` del token) pero no lo guardan;
-  falta registrar quién solicitó, aprobó y desembolsó, y que quien solicita no pueda aprobar.
+- **Bitácora de cambios por entidad**: la autoría guarda solo el último autor de cada paso. Si hace falta el historial
+  completo de cambios (qué valor cambió, quién y cuándo), añadir Hibernate Envers o una tabla de eventos.
+- **Aprobación por monto**: la regla de cuatro ojos es la misma para cualquier monto; en producción suele exigirse un
+  rol superior (o dos aprobadores) por encima de un umbral.
 - **Reconciliador con varias instancias**: si se escala `servicio-creditos`, cada réplica ejecuta el reconciliador.
   Es seguro por la idempotencia, pero duplica trabajo; usar un bloqueo distribuido (ShedLock sobre MySQL).
 - **Pagos PENDIENTES en el frontend** (Fase 11): se muestran, pero no hay una vista para que el asesor vea todos los pagos

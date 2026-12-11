@@ -7,9 +7,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public record PagoResponse(Long id, Long creditoId, int numeroCuota, String transaccionId, BigDecimal monto,
-                           EstadoPago estado, String detalle, Instant creadoEn, Instant actualizadoEn) {
+                           EstadoPago estado, String detalle, String registradoPor, Instant creadoEn, Instant actualizadoEn) {
     public static PagoResponse de(Pago p) {
         return new PagoResponse(p.getId(), p.getCreditoId(), p.getCuota().getNumero(), p.getTransaccionId(),
-                p.getMonto(), p.getEstado(), p.getDetalle(), p.getCreadoEn(), p.getActualizadoEn());
+                p.getMonto(), p.getEstado(), p.getDetalle(), p.getRegistradoPor(), p.getCreadoEn(), p.getActualizadoEn());
     }
 }

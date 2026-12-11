@@ -4,17 +4,22 @@ import ec.coop.creditos.common.ConflictoException;
 import ec.coop.creditos.common.RecursoNoEncontradoException;
 import ec.coop.creditos.common.ReglaNegocioException;
 import ec.coop.creditos.common.ServicioNoDisponibleException;
+import ec.coop.creditos.seguridad.Actor;
 import ec.coop.creditos.seguridad.TokenSistema;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.client.ClientHttpRequestExecution;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -49,7 +54,8 @@ public class SociosClient {
         factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
         this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
-                .requestInterceptor(tokenSistema).build();
+                .requestInterceptor(tokenSistema)
+                .requestInterceptor(SociosClient::conActor).build();
     }
 
     public SocioDto obtenerSocio(Long socioId) {
@@ -77,6 +83,17 @@ public class SociosClient {
         return post("/api/cuentas/{id}/reversos", cuentaId,
                 new ReversoBody(transaccionId, transaccionOriginalId, motivo));
     }
+
+    /**
+     * Con el token de sistema, socios solo ve «servicio-creditos». Esta cabecera dice a nombre de quién se hace
+     * la operación; socios la acepta únicamente de un token con rol SISTEMA.
+     */
+    static ClientHttpResponse conActor(HttpRequest req, byte[] cuerpo, ClientHttpRequestExecution ejecucion) throws IOException {
+        Actor.actual().ifPresent(a -> req.getHeaders().set(CABECERA_ACTOR, a));
+        return ejecucion.execute(req, cuerpo);
+    }
+
+    public static final String CABECERA_ACTOR = "X-Actor";
 
     private MovimientoDto post(String uri, Long cuentaId, Object body) {
         return llamar(() -> http.post().uri(uri, cuentaId).contentType(MediaType.APPLICATION_JSON)

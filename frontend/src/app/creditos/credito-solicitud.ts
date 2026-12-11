@@ -11,6 +11,7 @@ import { Cuenta, Metodo, Socio } from '../core/modelos';
 import {
   Avatar, Avisos, Boton, Campo, ChipEstado, Confirmacion, Control, Encabezado, ErrorComponent, Icono, MontoPipe, Vacio,
 } from '../ui';
+import { nombreRegla } from './reglas';
 import { TablaAmortizacion } from './tabla-amortizacion';
 
 @Component({
@@ -103,6 +104,27 @@ import { TablaAmortizacion } from './tabla-amortizacion';
             @if (cargaSobreIngresos(); as pct) {
               <p class="nota" [class.alta]="pct > 40">La cuota representa el {{ pct | number: '1.0-0' }} % de los ingresos declarados.</p>
             }
+            @if (evaluacion.hasValue() && evaluacion.value(); as ev) {
+              <div class="evaluacion" [class.falla]="!ev.cumpleReglas">
+                <p class="titulo-eval">
+                  <svg [appIcono]="ev.cumpleReglas ? icono.exito : icono.error" size="16"></svg>
+                  {{ ev.cumpleReglas ? 'Cumple las reglas de aprobación' : 'No cumple todas las reglas' }}
+                </p>
+                <ul>
+                  @for (r of ev.evaluacion; track r.regla) {
+                    <li [class.ok]="r.cumple">
+                      <svg [appIcono]="r.cumple ? icono.exito : icono.error" size="14"></svg>
+                      <span><b>{{ nombreRegla(r.regla) }}</b> · {{ r.detalle }}<span class="sr-only"> ({{ r.cumple ? 'cumple' : 'no cumple' }})</span></span>
+                    </li>
+                  }
+                </ul>
+                @if (!ev.cumpleReglas) {
+                  <p class="nota">Puede registrarla igual: quedará pendiente y quien la revise deberá rechazarla con un motivo.</p>
+                }
+              </div>
+            } @else if (evaluacion.error()) {
+              <p class="nota">No se pudo evaluar de antemano; las reglas se evaluarán al registrar.</p>
+            }
             <button appBoton bloque tamano="lg" type="button" [disabled]="!puedeSolicitar()" [cargando]="enviando()" (click)="solicitar()">
               <svg [appIcono]="icono.enviar" size="18"></svg>Registrar solicitud
             </button>
@@ -135,6 +157,15 @@ import { TablaAmortizacion } from './tabla-amortizacion';
     .lineas-resumen .total { font-weight: var(--peso-semi); }
     .nota { font-size: var(--texto-sm); color: var(--texto-tenue); } .nota.alta { color: var(--aviso-texto); }
     .cargando { font-size: var(--texto-sm); }
+    .evaluacion { padding: var(--esp-3); border-radius: var(--radio); background: var(--exito-suave); display: flex; flex-direction: column; gap: var(--esp-2); }
+    .evaluacion.falla { background: var(--aviso-suave); }
+    .titulo-eval { display: flex; align-items: center; gap: var(--esp-2); font-weight: var(--peso-semi); font-size: var(--texto-md); }
+    .evaluacion ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--texto-sm); }
+    .evaluacion li { display: flex; gap: var(--esp-2); align-items: flex-start; color: var(--peligro-texto); }
+    .evaluacion li.ok { color: var(--texto-suave); }
+    .evaluacion li svg { flex-shrink: 0; margin-top: 2px; }
+    .evaluacion li.ok svg { color: var(--exito-texto); }
+    .evaluacion li b { color: var(--texto); }
   `,
 })
 export class CreditoSolicitud implements OnInit {
@@ -183,6 +214,21 @@ export class CreditoSolicitud implements OnInit {
       return { productoId: p.id, monto: this.monto(), plazoMeses: this.plazo(), metodo: this.metodo() };
     },
     stream: ({ params }) => timer(350).pipe(switchMap(() => this.creditos.simular(params))),
+  });
+
+  protected nombreRegla = nombreRegla;
+
+  /**
+   * Evaluación previa: con socio y cuenta elegidos, el servidor corre las reglas sin registrar nada, para avisar
+   * antes de enviar. Si falla, no estorba: las reglas se evalúan igual al registrar.
+   */
+  protected evaluacion = rxResource({
+    params: () => {
+      const s = this.socio(), p = this.producto(), cuenta = this.cuentaId();
+      if (!s || !p || cuenta === null || this.errorMonto() || this.errorPlazo() || !(this.monto() > 0)) return undefined;
+      return { socioId: s.id, cuentaId: cuenta, productoId: p.id, monto: this.monto(), plazoMeses: this.plazo(), metodo: this.metodo() };
+    },
+    stream: ({ params }) => timer(500).pipe(switchMap(() => this.creditos.evaluar(params))),
   });
 
   protected error = computed(() => this.errorAccion() ?? (this.simulacion.error() ? leerError(this.simulacion.error()) : null));

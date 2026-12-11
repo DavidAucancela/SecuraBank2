@@ -6,11 +6,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "cuenta_ahorro")
 @Getter
 @Setter
@@ -53,4 +56,9 @@ public class CuentaAhorro {
         saldo = nuevo;
         return saldo;
     }
+
+    /** Quién abrió la cuenta (auditoría de JPA). */
+    @CreatedBy
+    @Column(name = "abierta_por", length = 50, updatable = false)
+    private String abiertaPor;
 }
