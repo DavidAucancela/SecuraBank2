@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { disabled, form, FormField, maxLength, min, required, submit, validate } from '@angular/forms/signals';
 import { IconoSvg } from '../ui/icono';
+import { Sesion } from '../auth/sesion';
 import { CuentasApi } from '../core/api';
 import { ErrorApi, leerError } from '../core/errores';
 import { Movimiento, TipoMovimiento } from '../core/modelos';
@@ -36,7 +37,7 @@ type TipoOperacion = 'depositos' | 'retiros';
       <app-encabezado [titulo]="'Cuenta ' + c.numeroCuenta" [volver]="['/socios', c.socioId]" textoVolver="Volver al socio"
                       [subtitulo]="'Cuenta de ahorro abierta el ' + (c.fechaApertura | date: 'longDate')">
         <app-chip-estado titulo-extra [valor]="c.estado" />
-        @if (c.estado === 'ACTIVA' && +c.saldo === 0) {
+        @if (c.estado === 'ACTIVA' && +c.saldo === 0 && esAdmin()) {
           <button appBoton acciones variante="peligro-suave" type="button" (click)="cerrar()">Cerrar cuenta</button>
         }
       </app-encabezado>
@@ -154,6 +155,7 @@ type TipoOperacion = 'depositos' | 'retiros';
 export class CuentaDetalle {
   id = input.required<string>();
   private api = inject(CuentasApi);
+  protected esAdmin = inject(Sesion).esAdmin;
   private avisos = inject(Avisos);
   private confirmacion = inject(Confirmacion);
   protected icono = Icono;

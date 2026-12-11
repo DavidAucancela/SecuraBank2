@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -82,6 +84,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** Último recurso: se registra completo pero al cliente no se le filtran detalles internos. */
+    /** Lo lanza @PreAuthorize dentro del controlador: sin esto el manejador genérico lo convertiría en 500. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail accesoDenegado(AccessDeniedException ex) {
+        return problema(HttpStatus.FORBIDDEN, "Acceso denegado", "No tiene permiso para esta operación");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail noAutenticado(AuthenticationException ex) {
+        return problema(HttpStatus.UNAUTHORIZED, "No autenticado", "Ingrese para continuar");
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail inesperado(Exception ex) {
         log.error("Error no controlado", ex);

@@ -8,7 +8,7 @@
     </a>
 
     <nav class="nav">
-      @for (g of grupos; track g.titulo) {
+      @for (g of grupos(); track g.titulo) {
         <p class="grupo">{{ g.titulo }}</p>
         <ul>
           @for (i of g.items; track i.ruta) {
@@ -46,6 +46,16 @@
         <svg [appIcono]="iconoTema()" size="19"></svg>
       </button>
       <ng-content select="[barra-fin]" />
+      @if (sesion.usuario(); as u) {
+        <button type="button" class="usuario" [cdkMenuTriggerFor]="menuUsuario" [attr.aria-label]="'Cuenta de ' + u.nombre">
+          <app-avatar [nombre]="u.nombre" />
+          <span class="usuario-textos">
+            <span class="usuario-nombre">{{ u.nombre }}</span>
+            <span class="usuario-rol">{{ rolesTexto() }}</span>
+          </span>
+          <svg class="usuario-flecha" [appIcono]="icono.desplegar" size="16"></svg>
+        </button>
+      }
     </header>
 
     <main id="contenido" tabindex="-1">
@@ -66,5 +76,27 @@
         @if (tema.preferencia() === o.valor) { <svg class="marca-check" [appIcono]="icono.confirmar" size="16"></svg> }
       </button>
     }
+  </div>
+</ng-template>
+
+<ng-template #menuUsuario>
+  <div class="menu" cdkMenu aria-label="Cuenta">
+    @if (sesion.usuario(); as u) {
+      <div class="menu-cabecera">
+        <p class="menu-nombre">{{ u.nombre }}</p>
+        <p class="menu-detalle">{{ u.usuario }} · {{ rolesTexto() }}</p>
+      </div>
+      <div class="menu-separador" role="separator"></div>
+    }
+    <a class="menu-item" cdkMenuItem routerLink="/cambiar-contrasena" [queryParams]="{ volver: urlActual() }">
+      <svg [appIcono]="icono.llave" size="16"></svg><span>Cambiar contraseña</span>
+    </a>
+    <a class="menu-item" cdkMenuItem routerLink="/sesiones">
+      <svg [appIcono]="icono.computador" size="16"></svg><span>Sesiones abiertas</span>
+    </a>
+    <div class="menu-separador" role="separator"></div>
+    <button class="menu-item" cdkMenuItem (cdkMenuItemTriggered)="salir()">
+      <svg [appIcono]="icono.salir" size="16"></svg><span>Cerrar sesión</span>
+    </button>
   </div>
 </ng-template>

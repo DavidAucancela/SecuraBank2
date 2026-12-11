@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { IconoSvg } from '../ui/icono';
 import { forkJoin, map, Observable } from 'rxjs';
+import { Sesion } from '../auth/sesion';
 import { CreditosApi, CuentasApi, SociosApi } from '../core/api';
 import { ErrorApi, leerError } from '../core/errores';
 import {
@@ -22,11 +23,13 @@ import {
         <a appBoton acciones variante="secundario" [routerLink]="['/socios', s.id, 'editar']">
           <svg [appIcono]="icono.editar" size="16"></svg>Editar
         </a>
-        @if (s.estado === 'ACTIVO') {
+        <!-- Inactivar y activar son de ADMIN; el servidor también lo exige -->
+        @if (esAdmin() && s.estado === 'ACTIVO') {
           <button appBoton acciones variante="peligro-suave" type="button" [cargando]="ocupado()" (click)="inactivar()">
             <svg [appIcono]="icono.inactivar" size="16"></svg>Inactivar
           </button>
-        } @else {
+        }
+        @if (esAdmin() && s.estado === 'INACTIVO') {
           <button appBoton acciones type="button" [cargando]="ocupado()" (click)="activar()">
             <svg [appIcono]="icono.activar" size="16"></svg>Activar
           </button>
@@ -128,6 +131,7 @@ import {
 export class SocioDetalle {
   id = input.required<string>();
   private socios = inject(SociosApi);
+  protected esAdmin = inject(Sesion).esAdmin;
   private cuentasApi = inject(CuentasApi);
   private creditosApi = inject(CreditosApi);
   private confirmacion = inject(Confirmacion);

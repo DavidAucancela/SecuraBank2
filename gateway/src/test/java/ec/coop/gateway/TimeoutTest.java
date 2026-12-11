@@ -37,6 +37,7 @@ class TimeoutTest {
     static void props(DynamicPropertyRegistry r) {
         r.add("SOCIOS_URL", () -> "http://localhost:" + lento.getAddress().getPort());
         r.add("GATEWAY_RESPONSE_TIMEOUT", () -> "500ms");
+        EmisorPrueba.registrar(r);
     }
 
     @AfterAll
@@ -47,7 +48,7 @@ class TimeoutTest {
     @Test
     void servicioLentoDevuelve504() {
         WebTestClient.bindToServer().baseUrl("http://localhost:" + puerto).build()
-                .get().uri("/api/socios/1").exchange()
+                .get().uri("/api/socios/1").headers(h -> h.setBearerAuth(EmisorPrueba.INSTANCIA.token("ASESOR"))).exchange()
                 .expectStatus().isEqualTo(504)
                 .expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .expectBody().jsonPath("$.title").isEqualTo("Tiempo agotado");

@@ -13,6 +13,15 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  # Tokens de servicio-auth: firma con la clave publicada en su JWKS, emisor y audiencia.
+  # Con jwk-set-uri definido, issuer-uri solo se valida (no se consulta por red).
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8083/.well-known/jwks.json}
+          issuer-uri: ${AUTH_EMISOR:http://servicio-auth:8083}
+          audiences: securabank-api
 management:
   endpoints:
     web:

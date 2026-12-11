@@ -4,6 +4,7 @@ import ec.coop.creditos.common.ConflictoException;
 import ec.coop.creditos.common.RecursoNoEncontradoException;
 import ec.coop.creditos.common.ReglaNegocioException;
 import ec.coop.creditos.common.ServicioNoDisponibleException;
+import ec.coop.creditos.seguridad.TokenSistema;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +25,7 @@ import java.util.function.Supplier;
  * Traduce las respuestas remotas a excepciones locales:
  * 404 → no encontrado, 409 → conflicto, 422 → regla de negocio,
  * 5xx o timeout → servicio no disponible (resultado incierto: se puede reintentar con el mismo transaccionId).
+ * Cada llamada lleva un token de sistema (rol SISTEMA): solo con él socios acepta desembolsos, pagos y reversos.
  */
 @Component
 public class SociosClient {
@@ -41,11 +43,13 @@ public class SociosClient {
     private final RestClient http;
 
     public SociosClient(@Value("${servicios.socios-url}") String baseUrl,
-                        @Value("${servicios.timeout-ms:3000}") long timeoutMs) {
+                        @Value("${servicios.timeout-ms:3000}") long timeoutMs,
+                        TokenSistema tokenSistema) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
-        this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+        this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
+                .requestInterceptor(tokenSistema).build();
     }
 
     public SocioDto obtenerSocio(Long socioId) {
