@@ -114,6 +114,14 @@ Cinco servicios en un proyecto de Railway: **MySQL** (con volumen), `servicio-au
 **gateway, que además sirve el frontend** (un servicio menos que pagar). Solo el gateway tiene dominio público; los demás hablan por
 la red privada (`*.railway.internal`). Todo está en `railway/` y se reproduce con el CLI (`railway login` antes):
 
+**El demo vive apagado** (es un proyecto de portfolio): encendido consume ≈1,4 GB de RAM, del orden de 0,02 USD por hora, unos
+14 USD al mes si se deja corriendo. Se enciende solo para mostrarlo:
+
+```bash
+bash railway/encender.sh   # reconstruye y sube los cinco servicios (4–5 min), espera al gateway; los datos siguen en el volumen
+bash railway/apagar.sh     # quita los despliegues: no se cobra CPU ni memoria; quedan volumen, variables, secretos y dominio
+```
+
 ```bash
 bash railway/desplegar.sh              # primera vez: proyecto, servicios, volumen, variables y subida de los cinco
 bash railway/desplegar.sh solo-subir gateway     # redespliegue de uno o varios servicios
@@ -131,9 +139,10 @@ python3 railway/sembrar_demo.py https://<dominio>   # datos de prueba (idempoten
 - **Bajo consumo**: imágenes `jre-alpine`, GC serial, hilos y pool de conexiones pequeños, heap de 96 MB (72 MB el gateway) y
   `performance_schema` apagado en MySQL (139 MB en lugar de ~500 MB). Medido con el flujo completo: ~1,4 GB de RAM entre los cinco
   servicios en Railway, casi todo metadatos de clases de Spring Boot (un JVM por servicio); bajarlo más exige fusionar servicios.
-  Con tarifas de lista, 1,4 GB las 24 h son del orden de 14 USD al mes; confirme el costo real en el panel de Railway.
-  Para pagar solo cuando se usa, active *Settings › Serverless* (reposo tras unos minutos sin tráfico) en cada servicio: el primer
-  acceso tras el reposo tarda unos 30–40 s mientras arrancan los JVM.
+  Con tarifas de lista, 1,4 GB las 24 h son del orden de 14 USD al mes (en la primera jornada se midieron ≈0,35 USD), por eso
+  el demo se apaga con `apagar.sh`. *Settings › Serverless* (reposo sin tráfico) se descartó: cada visita despertaría cuatro JVM
+  y tardaría ~40 s. Reducir más exigiría fusionar los servicios en un solo proceso (≈600 MB), a costa de la separación en
+  microservicios. Railway permite además fijar un límite de gasto: `railway usage limit set`.
 - **IP real detrás del proxy**: Railway antepone dos saltos, así que `GATEWAY_SALTOS_PROXY=2`; sin eso el límite de ingresos sería
   uno solo para todos los visitantes y la bitácora registraría la IP de Railway (pasó en la primera prueba). Se verificó que lo
   que escriba el cliente en `X-Forwarded-For` se ignora.
