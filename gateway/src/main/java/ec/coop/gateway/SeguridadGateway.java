@@ -44,6 +44,10 @@ public class SeguridadGateway {
                                 "/docs/*/v3/api-docs/**", "/actuator/health/**", "/actuator/info").permitAll()
                         .pathMatchers("/actuator/**").hasRole("ADMIN")
                         .pathMatchers("/api/**").authenticated()
+                        // Lo que cuelga de /docs (salvo la especificación, permitida arriba) nunca se atiende
+                        .pathMatchers("/docs/**").denyAll()
+                        // El frontend (archivos estáticos y el fallback de la SPA) es público: no contiene datos
+                        .pathMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(new ReactiveJwtAuthenticationConverterAdapter(conversor())))

@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
-import java.net.InetSocketAddress;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,8 +35,11 @@ public class LimitePorIpGatewayFilterFactory extends AbstractGatewayFilterFactor
 
     private final Map<String, Ventana> ventanas = new ConcurrentHashMap<>();
 
-    public LimitePorIpGatewayFilterFactory() {
+    private final IpDeCliente ipDeCliente;
+
+    public LimitePorIpGatewayFilterFactory(IpDeCliente ipDeCliente) {
         super(Config.class);
+        this.ipDeCliente = ipDeCliente;
     }
 
     @Override
@@ -45,7 +47,7 @@ public class LimitePorIpGatewayFilterFactory extends AbstractGatewayFilterFactor
         long ventanaMs = config.getVentanaSegundos() * 1000L;
         return (exchange, chain) -> {
             long ahora = System.currentTimeMillis();
-            Ventana v = ventanas.compute(ip(exchange), (ip, actual) ->
+            Ventana v = ventanas.compute(ipDeCliente.de(exchange), (ip, actual) ->
                     actual == null || ahora - actual.inicio() >= ventanaMs ? new Ventana(ahora, new AtomicInteger()) : actual);
             if (v.cuenta().incrementAndGet() <= config.getMaximo()) {
                 if (ventanas.size() > MAXIMO_IPS) ventanas.values().removeIf(x -> ahora - x.inicio() >= ventanaMs);
@@ -58,9 +60,4 @@ public class LimitePorIpGatewayFilterFactory extends AbstractGatewayFilterFactor
         };
     }
 
-    /** Dirección de la conexión, no X-Forwarded-For (lo puede escribir el cliente). Detrás de un balanceador, ver README. */
-    private static String ip(ServerWebExchange exchange) {
-        InetSocketAddress remota = exchange.getRequest().getRemoteAddress();
-        return remota == null || remota.getAddress() == null ? "desconocida" : remota.getAddress().getHostAddress();
-    }
 }

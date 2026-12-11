@@ -1,0 +1,150 @@
+{
+  "id": "project-022",
+  "slug": "securabank-2",
+  "title": "SecuraBank 2",
+  "category": "Backend & Datos",
+  "description": {
+    "es": "Mini core cooperativo en microservicios: socios, cuentas y créditos con JWT RS256, regla de cuatro ojos y auditoría de cada operación.",
+    "en": "Cooperative mini-core on microservices: members, accounts and loans with RS256 JWT, a four-eyes rule and an audit trail for every operation."
+  },
+  "longDescription": {
+    "es": "Reescritura de SecuraBank como sistema de microservicios con Spring Boot (auth, socios, créditos y un gateway) y un frontend Angular propio. El crédito pasa por solicitud, aprobación y desembolso, y quien lo solicita no puede aprobarlo. Incluye un modo invitado de solo lectura con datos de prueba. El demo en vivo se enciende bajo pedido para mantener el costo mínimo.",
+    "en": "A rewrite of SecuraBank as a microservices system with Spring Boot (auth, members, loans and a gateway) and a custom Angular frontend. A loan goes through request, approval and disbursement, and whoever requests it cannot approve it. It includes a read-only guest mode with sample data. The live demo is switched on on request to keep costs minimal."
+  },
+  "tags": [
+    "Java",
+    "Spring Boot",
+    "Angular",
+    "MySQL",
+    "JWT",
+    "Docker",
+    "Railway"
+  ],
+  "image": "public/images/projects/securabank2/securabank2-04-credito-trazabilidad.webp",
+  "images": [
+    "public/images/projects/securabank2/securabank2-04-credito-trazabilidad.webp",
+    "public/images/projects/securabank2/securabank2-01-ingreso.webp",
+    "public/images/projects/securabank2/securabank2-05-evaluacion-previa.webp",
+    "public/images/projects/securabank2/securabank2-03-creditos.webp",
+    "public/images/projects/securabank2/securabank2-02-socios.webp"
+  ],
+  "liveUrl": null,
+  "repoUrl": "https://github.com/DavidAucancela/SecuraBank2",
+  "featured": false,
+  "status": "Completado",
+  "date": "2026-12",
+  "techStack": {
+    "frontend": [
+      "Angular 22",
+      "TypeScript",
+      "Signals",
+      "Angular CDK"
+    ],
+    "backend": [
+      "Java 21",
+      "Spring Boot 4",
+      "Spring Cloud Gateway",
+      "Spring Security",
+      "Flyway"
+    ],
+    "tools": [
+      "MySQL 8.4",
+      "JWT RS256 + JWKS",
+      "Docker",
+      "Testcontainers",
+      "Railway"
+    ]
+  },
+  "process": {
+    "overview": {
+      "es": "Un core cooperativo necesita separar responsabilidades y dejar rastro de quién hizo qué; se construyó como servicios independientes con identidad centralizada y un control de cuatro ojos sobre el dinero.",
+      "en": "A cooperative core needs separated responsibilities and a trace of who did what; it was built as independent services with centralized identity and a four-eyes control over money."
+    },
+    "pasos": [
+      {
+        "id": "analisis",
+        "resumen": {
+          "es": "Se definió el dominio y se separó en servicios con base de datos propia y contratos claros.",
+          "en": "The domain was defined and split into services with their own schema and clear contracts."
+        },
+        "puntos": {
+          "es": [
+            "Socios y cuentas, créditos y autenticación como servicios aparte",
+            "Gateway único como puerta de entrada y control de acceso",
+            "Consistencia entre servicios con saga e idempotencia"
+          ],
+          "en": [
+            "Members/accounts, loans and authentication as separate services",
+            "A single gateway as entry point and access control",
+            "Cross-service consistency with sagas and idempotency"
+          ]
+        }
+      },
+      {
+        "id": "desarrollo",
+        "resumen": {
+          "es": "Autenticación propia con tokens firmados y un frontend con sistema de diseño en tres capas.",
+          "en": "Own authentication with signed tokens and a frontend with a three-layer design system."
+        },
+        "puntos": {
+          "es": [
+            "JWT RS256 publicado por JWKS, sesiones renovables con rotación y bloqueo por intentos",
+            "Roles y permisos por endpoint en el gateway y en cada servicio",
+            "Angular con tema claro/oscuro, componentes propios y guardas por rol"
+          ],
+          "en": [
+            "RS256 JWT published via JWKS, renewable sessions with rotation and lockout",
+            "Roles and permissions per endpoint at the gateway and in each service",
+            "Angular with light/dark theme, custom components and role guards"
+          ]
+        }
+      },
+      {
+        "id": "seguridad",
+        "resumen": {
+          "es": "Cada operación queda registrada con su autor y la aprobación de un crédito exige a una segunda persona.",
+          "en": "Every operation is recorded with its author and approving a loan requires a second person."
+        },
+        "puntos": {
+          "es": [
+            "Regla de cuatro ojos: quien solicita no aprueba",
+            "Auditoría de quién creó, aprobó y desembolsó cada crédito",
+            "Modo invitado de solo lectura con sesión corta y límite de ingresos por IP"
+          ],
+          "en": [
+            "Four-eyes rule: the requester cannot approve",
+            "Audit of who created, approved and disbursed each loan",
+            "Read-only guest mode with a short session and per-IP login rate limit"
+          ]
+        }
+      }
+    ],
+    "resultado": {
+      "es": "Cuatro servicios y un frontend con pruebas de integración sobre MySQL real, desplegados en Railway con unos 1,4 GB de memoria en total.",
+      "en": "Four services and a frontend with integration tests on a real MySQL, deployed on Railway with about 1.4 GB of memory in total."
+    },
+    "metricas": [
+      {
+        "label": {
+          "es": "Pruebas automáticas",
+          "en": "Automated tests"
+        },
+        "value": "259"
+      },
+      {
+        "label": {
+          "es": "Servicios",
+          "en": "Services"
+        },
+        "value": "4"
+      },
+      {
+        "label": {
+          "es": "Memoria total",
+          "en": "Total memory"
+        },
+        "value": "1,4 GB"
+      }
+    ]
+  }
+}
